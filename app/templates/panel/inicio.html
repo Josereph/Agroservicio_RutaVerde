@@ -2,10 +2,61 @@
 {% from '_macros.html' import encabezado, estado %}
 {% block title %}Panel{% endblock %}
 {% block content %}
-{% call encabezado('Panel de operación', 'Resumen calculado con los datos registrados', 'speedometer2') %}
-  {% if puede('servicios.editar') %}<a href="{{ url_for('servicios.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo servicio</a>{% endif %}
+{% call encabezado('Panel', 'Resumen calculado con los datos registrados', 'speedometer2') %}
+  {% if puede('ventas.vender') %}<a href="{{ url_for('pos.inicio') }}" class="btn btn-success"><i class="bi bi-shop"></i> Vender</a>{% endif %}
+  {% if logistica and puede('servicios.editar') %}<a href="{{ url_for('servicios.nuevo') }}" class="btn btn-outline-success"><i class="bi bi-plus-lg"></i> Nuevo servicio</a>{% endif %}
 {% endcall %}
 
+{% if mi_turno %}
+<div class="alert alert-success d-flex justify-content-between align-items-center">
+  <span><i class="bi bi-cash-stack"></i> Tienes el turno abierto en <strong>{{ mi_turno.punto_venta.nombre }}</strong> desde {{ mi_turno.abierto_en|fecha_hora }}.</span>
+  <a href="{{ url_for('caja.inicio') }}" class="btn btn-sm btn-outline-success">Ver caja</a>
+</div>
+{% elif puede('caja.operar') %}
+<div class="alert alert-info d-flex justify-content-between align-items-center">
+  <span><i class="bi bi-cash-stack"></i> No tienes un turno de caja abierto.</span>
+  <a href="{{ url_for('caja.inicio') }}" class="btn btn-sm btn-outline-primary">Abrir caja</a>
+</div>
+{% endif %}
+
+{% if comercial %}{% set c = comercial %}
+<h2 class="h6 text-muted text-uppercase mt-2">Ventas</h2>
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-xl-3"><a href="{{ url_for('ventas.listado') }}" class="card rv-kpi text-decoration-none text-reset h-100">
+    <div class="d-flex justify-content-between align-items-start"><div><div class="rv-kpi-label">Vendido hoy</div><div class="rv-kpi-valor">{{ c.hoy.total|dinero }}</div>
+      <div class="small text-muted">{{ c.hoy.cantidad }} ventas · promedio {{ c.hoy.promedio|dinero }}</div></div><i class="bi bi-receipt"></i></div></a></div>
+  {% if c.ver_ganancia %}
+  <div class="col-sm-6 col-xl-3"><a href="{{ url_for('ventas.reporte') }}" class="card rv-kpi text-decoration-none text-reset h-100">
+    <div class="d-flex justify-content-between align-items-start"><div><div class="rv-kpi-label">Ganancia de hoy (sin IVA)</div><div class="rv-kpi-valor">{{ c.hoy.ganancia|dinero }}</div>
+      <div class="small text-muted">margen {{ c.hoy.margen }} %</div></div><i class="bi bi-graph-up-arrow"></i></div></a></div>
+  {% endif %}
+  <div class="col-sm-6 col-xl-3"><a href="{{ url_for('ventas.reporte', desde=c.mes_desde) }}" class="card rv-kpi text-decoration-none text-reset h-100">
+    <div class="d-flex justify-content-between align-items-start"><div><div class="rv-kpi-label">Vendido este mes</div><div class="rv-kpi-valor">{{ c.mes.total|dinero }}</div>
+      <div class="small text-muted">{{ c.mes.cantidad }} ventas{% if c.ver_ganancia %} · ganancia {{ c.mes.ganancia|dinero }}{% endif %}</div></div><i class="bi bi-calendar3"></i></div></a></div>
+  {% if c.bajo_minimo is not none %}
+  <div class="col-sm-6 col-xl-3"><a href="{{ url_for('existencias.listado', bajo=1) }}" class="card rv-kpi text-decoration-none text-reset h-100">
+    <div class="d-flex justify-content-between align-items-start"><div><div class="rv-kpi-label">Inventario</div>
+      <div class="rv-kpi-valor fs-5"><span class="{{ 'text-danger' if c.bajo_minimo }}">{{ c.bajo_minimo }}</span> bajo mínimo</div>
+      <div class="small {{ 'text-danger' if c.por_vencer else 'text-muted' }}">{{ c.por_vencer }} lotes vencen en 30 días</div></div><i class="bi bi-boxes"></i></div></a></div>
+  {% endif %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-xl-6"><div class="card h-100"><div class="card-header d-flex justify-content-between"><span>Lo más vendido hoy</span>{% if c.ver_ganancia %}<a href="{{ url_for('ventas.reporte') }}" class="small">Reporte</a>{% endif %}</div>
+    <table class="table table-sm mb-0"><tbody>{% for f in c.top %}
+      <tr><td>{{ f.producto.nombre }}</td><td class="text-end text-muted">{{ f.cantidad_base|numero(3) }} {{ f.producto.unidad_base.codigo }}</td><td class="text-end">{{ f.total|dinero }}</td></tr>
+    {% else %}<tr><td class="text-muted text-center py-3">Todavía no hay ventas hoy.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-xl-3"><div class="card h-100"><div class="card-header">Formas de pago hoy</div>
+    <ul class="list-group list-group-flush">{% for forma, nombre in [('efectivo', 'Efectivo'), ('tarjeta', 'Tarjeta'), ('transferencia', 'Transferencia')] %}
+      <li class="list-group-item d-flex justify-content-between"><span>{{ nombre }}</span><span>{{ c.hoy.formas.get(forma, 0)|dinero }}</span></li>{% endfor %}</ul></div></div>
+  <div class="col-xl-3"><div class="card h-100"><div class="card-header">Cajas abiertas</div>
+    <ul class="list-group list-group-flush">{% for t in c.turnos %}
+      <li class="list-group-item"><a href="{{ url_for('caja.turno', id=t.id) if puede('caja.supervisar') else '#' }}">{{ t.punto_venta.nombre }}</a> · {{ t.usuario.nombre }}<div class="small text-muted">desde {{ t.abierto_en|fecha_hora }}</div></li>
+    {% else %}<li class="list-group-item text-muted">Ninguna.</li>{% endfor %}</ul></div></div>
+</div>
+{% endif %}
+
+{% if logistica %}
+<h2 class="h6 text-muted text-uppercase">Logística</h2>
 <div class="row g-3 mb-3">
   {% set kpis = [
     ('Servicios abiertos', ind.abiertos, 'truck', url_for('servicios.listado', estado='abiertos')),
@@ -76,8 +127,9 @@
     {% endif %}
   </div>
 </div>
+{% endif %}
 {% endblock %}
-{% block scripts %}
+{% block scripts %}{% if logistica %}
 <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
   (function () {
@@ -91,4 +143,4 @@
     });
   })();
 </script>
-{% endblock %}
+{% endif %}{% endblock %}

@@ -25,6 +25,7 @@ PARAMETROS = {
     'alerta_horas_entrega': ('24', 'Horas de anticipación: entregas próximas', 'entero'),
     'alerta_horas_sin_asignar': ('48', 'Horas de anticipación: servicios sin asignar', 'entero'),
     'alerta_dias_incidencia': ('3', 'Días para alertar una incidencia sin resolver', 'entero'),
+    'ticket_pie': ('¡Gracias por su compra!', 'Mensaje al pie del ticket y del comprobante de venta', 'texto'),
     'respaldo_automatico': ('1', 'Copia de seguridad automática diaria', 'booleano'),
     'respaldos_automaticos_conservar': ('30', 'Copias automáticas a conservar (0 = todas)', 'entero'),
 }

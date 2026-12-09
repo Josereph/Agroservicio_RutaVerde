@@ -34,7 +34,7 @@
 <table style="margin-top:8px"><tr>
   <td style="vertical-align:top">{% for p in venta.pagos %}{{ FORMAS[p.forma] }}{% if p.referencia %} ({{ p.referencia }}){% endif %}: {{ p.monto|dinero }}<br>{% endfor %}
     {% if venta.recibido > 0 %}Efectivo recibido: {{ venta.recibido|dinero }} · Cambio: {{ venta.cambio|dinero }}{% endif %}
-    <p style="margin-top:12px;font-size:11px">Atendió: {{ venta.usuario.nombre }} · {{ venta.punto_venta.nombre }}<br>Comprobante interno de venta. No es un documento tributario.</p></td>
+    <p style="margin-top:12px;font-size:11px">Atendió: {{ venta.usuario.nombre }} · {{ venta.punto_venta.nombre }}<br>{{ pie }} · Comprobante interno de venta. No es un documento tributario.</p></td>
   <td style="width:40%"><table class="totales">
     {% if venta.exento > 0 %}<tr><td>Ventas exentas</td><td class="d">{{ venta.exento|dinero }}</td></tr>{% endif %}
     <tr><td>Ventas gravadas (sin IVA)</td><td class="d">{{ (venta.gravado - venta.iva)|dinero }}</td></tr>

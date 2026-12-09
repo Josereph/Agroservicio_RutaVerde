@@ -28,5 +28,5 @@ Cliente: {{ venta.cliente_nombre }}{% if venta.cliente_documento %} ({{ venta.cl
   <tr><td><strong>Cambio</strong></td><td class="d"><strong>{{ venta.cambio|dinero }}</strong></td></tr>{% endif %}
 </table>
 <hr>
-<div class="c">¡Gracias por su compra!<br><small>Comprobante interno de venta. No es un documento tributario.</small></div>
+<div class="c">{{ pie }}<br><small>Comprobante interno de venta. No es un documento tributario.</small></div>
 {% endblock %}

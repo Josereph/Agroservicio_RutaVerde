@@ -1,12 +1,13 @@
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 
 from flask import Blueprint, current_app, render_template
+from flask_login import current_user
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models import Alerta, Cobro, Conductor, Gasto, Incidencia, Servicio, Vehiculo
+from app.models import Alerta, Cobro, Conductor, Gasto, Incidencia, Servicio, TurnoCaja, Vehiculo
 from app.services import alertas as svc_alertas
-from app.services import respaldos
+from app.services import caja, existencias, reportes, respaldos
 from app.utils.fechas import ahora, hoy
 
 bp = Blueprint('panel', __name__)
@@ -23,6 +24,11 @@ def inicio():
     dia = hoy()
     inicio_mes = date(dia.year, dia.month, 1)
     momento = ahora()
+    contexto = {'comercial': _comercial(dia, inicio_mes) if current_user.puede('reportes.ver')
+                and current_user.puede('ventas.ver') else None,
+                'mi_turno': caja.turno_abierto(current_user) if current_user.puede('caja.operar') else None}
+    if not current_user.puede('servicios.ver'):
+        return render_template('panel/inicio.html', logistica=False, **contexto)
     por_estado = dict(db.session.query(Servicio.estado, func.count(Servicio.id)).group_by(Servicio.estado).all())
     indicadores = {
         'abiertos': sum(por_estado.get(e, 0) for e in Servicio.ESTADOS_ABIERTOS),
@@ -52,4 +58,16 @@ def inicio():
     grafico = {'etiquetas': [Servicio.ESTADOS[e] for e in Servicio.ESTADOS],
                'valores': [por_estado.get(e, 0) for e in Servicio.ESTADOS]}
     return render_template('panel/inicio.html', ind=indicadores, proximos=proximos, alertas=alertas,
-                           grafico=grafico, Servicio=Servicio)
+                           grafico=grafico, Servicio=Servicio, logistica=True, **contexto)
+
+
+def _comercial(dia: date, inicio_mes: date) -> dict:
+    hoy_inicio = datetime.combine(dia, time.min)
+    manana = hoy_inicio + timedelta(days=1)
+    return {'hoy': reportes.ventas_resumen(hoy_inicio, manana),
+            'mes': reportes.ventas_resumen(datetime.combine(inicio_mes, time.min), manana),
+            'top': reportes.ventas_por_producto(hoy_inicio, manana, limite=5),
+            'turnos': TurnoCaja.query.filter_by(estado='abierto').order_by(TurnoCaja.abierto_en).all(),
+            'bajo_minimo': len(existencias.bajo_minimo()) if current_user.puede('existencias.ver') else None,
+            'por_vencer': len(existencias.por_vencer(30)) if current_user.puede('existencias.ver') else None,
+            'ver_ganancia': current_user.puede('compras.ver'), 'mes_desde': inicio_mes.isoformat()}

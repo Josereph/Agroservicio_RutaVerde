@@ -1,5 +1,25 @@
 # Changelog
 
+## [Sin publicar] — H5: preparación del piloto (rama `ERP_Desarrollo`)
+
+### Agregado
+- Panel comercial:
+  - vendido hoy y en el mes, ticket promedio, ganancia y margen (solo para quien ve costos);
+  - lo más vendido del día, formas de pago, cajas abiertas y alertas de inventario.
+- El cajero ve su turno en el panel, pero no los totales de la tienda.
+- La sección de logística del panel solo aparece con `servicios.ver`.
+- Reporte *Ventas por producto*: cantidad, importe con y sin IVA, costo, ganancia y margen. Se puede descargar
+  como CSV para Excel.
+- Importación desde CSV (Excel en español: `;` o `,`, UTF-8 o Windows-1252):
+  - catálogo, presentaciones, precios, existencia inicial con lote y vencimiento, y mínimos;
+  - revisión sin guardar;
+  - todo o nada, con errores por número de fila;
+  - plantilla descargable;
+  - sirve también para actualizar precios en lote.
+- Parámetro «Mensaje al pie del ticket».
+- Guía [docs/PILOTO.md](docs/PILOTO.md): servidor en la red local, configuración, importación, impresora
+  térmica, el día de trabajo, respaldos y qué observar.
+
 ## [Sin publicar] — H4: punto de venta y caja (rama `ERP_Desarrollo`)
 
 ### Agregado

@@ -65,6 +65,7 @@ Para usarlo desde otros equipos de la red: `$env:RUTAVERDE_HOST = "0.0.0.0"` ant
 | [docs/MODULES.md](docs/MODULES.md) | Los 28 dominios del ERP y el funcionamiento de cada módulo |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Entorno de desarrollo y **flujo de ramas Git** |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Instalación en el agroservicio, red local, PostgreSQL |
+| [docs/PILOTO.md](docs/PILOTO.md) | Puesta en marcha del piloto: cajas, usuarios, importación del catálogo, impresora térmica, día de trabajo |
 | [docs/SECURITY.md](docs/SECURITY.md) | Controles de seguridad y hallazgos |
 | [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) | Criterios de seguridad para todo módulo |
 | [docs/OFFLINE.md](docs/OFFLINE.md) | Operación sin internet y respaldos |

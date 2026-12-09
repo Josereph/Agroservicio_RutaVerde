@@ -1,16 +1,19 @@
 from decimal import Decimal
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
-from app.models import CategoriaProducto, Marca, Presentacion, Producto, UnidadMedida
+from app.extensions import db
+from app.models import Bodega, CategoriaProducto, Marca, Presentacion, Producto, UnidadMedida
 from app.modulos.comun import errores_formulario, obtener_o_404, paginar
 from app.modulos.productos.forms import NombreForm, NuevoProductoForm, PresentacionForm, ProductoForm
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
+from app.services import empresa as svc_empresa
 from app.services import existencias as svc_existencias
+from app.services import importacion
 from app.services import productos as svc
 
 bp = Blueprint('productos', __name__, url_prefix='/productos')
@@ -218,3 +221,46 @@ def catalogo(catalogo):
     return render_template('productos/catalogo.html', form=form, registros=registros, titulo=titulo,
                            icono=icono, catalogo=catalogo)
 
+
+
+# ------------------------------------------------------------------ importación desde CSV
+
+class _Revertir(Exception):
+    """Fuerza la reversión de la unidad de trabajo (revisión sin guardar o con errores)."""
+
+
+@bp.route('/importar', methods=['GET', 'POST'])
+@permiso_requerido('productos.editar')
+def importar():
+    bodegas = [b for s in svc_empresa.empresa_actual().sucursales if s.activo for b in s.bodegas if b.activo]
+    resultado, guardado = None, False
+    if request.method == 'POST':
+        archivo = request.files.get('archivo')
+        bodega = db.session.get(Bodega, request.form.get('bodega_id', type=int) or 0) or (bodegas[0] if bodegas else None)
+        simular = request.form.get('accion') != 'importar'
+        try:
+            if archivo is None or not archivo.filename:
+                raise ReglaNegocioError('Elige el archivo CSV.')
+            filas = importacion.leer(archivo.read())
+            with unidad_de_trabajo():
+                resultado = importacion.importar(filas, bodega, current_user,
+                                                 permitir_existencias=current_user.puede('existencias.ajustar'))
+                resultado['filas'] = len(filas)
+                if simular or resultado['errores']:
+                    raise _Revertir
+            guardado = True
+            flash('Importación terminada.', 'success')
+        except _Revertir:
+            pass
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+    return render_template('productos/importar.html', bodegas=bodegas, resultado=resultado, guardado=guardado,
+                           columnas=importacion.COLUMNAS, obligatorias=importacion.OBLIGATORIAS,
+                           unidades=UnidadMedida.query.order_by(UnidadMedida.codigo).all(), Producto=Producto)
+
+
+@bp.route('/importar/plantilla.csv')
+@permiso_requerido('productos.editar')
+def plantilla():
+    return Response('\ufeff' + importacion.plantilla_csv(), mimetype='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': 'attachment; filename=plantilla_productos.csv'})

@@ -132,6 +132,7 @@ SERVICIOS = {
     'proveedores': 'proveedores',
     'compras': 'compras',
     'caja': 'tesoreria',
+    'importacion': 'inventario',
     'ventas': 'ventas',
 }
 

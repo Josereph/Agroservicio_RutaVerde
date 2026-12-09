@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Importar productos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('productos.listado') }}">Productos</a></li><li class="breadcrumb-item active">Importar</li>{% endblock %}
+{% block content %}
+{% call encabezado('Importar catálogo e inventario inicial', 'Desde una hoja de Excel guardada como CSV', 'file-earmark-arrow-up') %}
+  <a href="{{ url_for('productos.plantilla') }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Descargar plantilla</a>
+{% endcall %}
+
+{% if resultado %}
+<div class="card mb-3 border-{{ 'danger' if resultado.errores else 'success' }}"><div class="card-body">
+  {% if resultado.errores %}
+    <h2 class="h5 text-danger"><i class="bi bi-x-circle"></i> No se guardó nada: corrige {{ resultado.errores|length }} error(es) y vuelve a subir el archivo</h2>
+    <table class="table table-sm mb-0"><thead><tr><th style="width:6rem">Fila</th><th>Problema</th></tr></thead><tbody>
+    {% for fila, mensaje in resultado.errores|sort %}<tr><td>{{ fila }}</td><td>{{ mensaje }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}
+    <h2 class="h5 text-success"><i class="bi bi-check-circle"></i> {{ 'Importado' if guardado else 'Revisión correcta: no hay errores' }}</h2>
+    <ul class="mb-0">
+      <li>{{ resultado.filas }} filas leídas</li>
+      <li>{{ resultado.productos_nuevos }} productos nuevos, {{ resultado.presentaciones_nuevas }} presentaciones nuevas</li>
+      <li>{{ resultado.precios_actualizados }} precios actualizados</li>
+      <li>{{ resultado.existencias }} existencias iniciales cargadas</li>
+    </ul>
+    {% if not guardado %}<p class="mt-2 mb-0">Nada se ha guardado todavía. Si todo está bien, sube el mismo archivo con <strong>Importar</strong>.</p>{% endif %}
+  {% endif %}
+</div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <form method="post" enctype="multipart/form-data" class="card"><div class="card-body">
+      {{ csrf() }}
+      <div class="mb-3"><label class="form-label" for="archivo">Archivo CSV</label><input id="archivo" name="archivo" type="file" accept=".csv,text/csv" class="form-control" required></div>
+      <div class="mb-3"><label class="form-label" for="bodega_id">Bodega del inventario inicial</label>
+        <select id="bodega_id" name="bodega_id" class="form-select">{% for b in bodegas %}<option value="{{ b.id }}">{{ b.sucursal.nombre }} · {{ b.nombre }}</option>{% endfor %}</select></div>
+      {% if not puede('existencias.ajustar') %}<div class="alert alert-warning small">No tienes permiso para cargar existencias: deja vacía la columna «existencia».</div>{% endif %}
+      <div class="d-flex gap-2">
+        <button name="accion" value="revisar" class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Revisar sin guardar</button>
+        <button name="accion" value="importar" class="btn btn-success flex-fill" data-confirmar="¿Importar el archivo? Si hay un solo error, no se guardará nada."><i class="bi bi-check-lg"></i> Importar</button>
+      </div>
+    </div></form>
+  </div>
+  <div class="col-lg-7"><div class="card"><div class="card-body small">
+    <h2 class="h6">Cómo llenar la hoja</h2>
+    <ol class="ps-3">
+      <li>Descarga la plantilla, ábrela en Excel y llena <strong>una fila por presentación</strong> (saco, libra, litro…).</li>
+      <li>Las filas con el mismo <em>codigo</em> (o, si lo dejas vacío, el mismo <em>nombre</em>) son el mismo producto. Sus datos generales se toman de la primera fila.</li>
+      <li>Guarda con <em>Archivo → Guardar como → CSV</em> y súbelo. Primero usa <strong>Revisar</strong>.</li>
+    </ol>
+    <table class="table table-sm"><tbody>
+      <tr><th>nombre, unidad, presentacion, factor, precio</th><td>Obligatorias. <em>factor</em> = cuántas unidades base trae la presentación (saco de 100 lb → 100). <em>precio</em> con IVA incluido.</td></tr>
+      <tr><th>unidad</th><td>Unidad base del producto: {% for u in unidades %}<code>{{ u.codigo }}</code>{{ ', ' if not loop.last }}{% endfor %}</td></tr>
+      <tr><th>tipo</th><td>{% for k in Producto.TIPOS %}<code>{{ k }}</code>{{ ', ' if not loop.last }}{% endfor %} (vacío = otro)</td></tr>
+      <tr><th>impuesto</th><td><code>gravado</code> (predeterminado) o <code>exento</code></td></tr>
+      <tr><th>existencia, costo</th><td>Inventario inicial <strong>en esa presentación</strong> (20 sacos) y su costo por presentación <strong>sin IVA</strong>. Solo para productos sin movimientos.</td></tr>
+      <tr><th>lote, vencimiento</th><td>Si los llenas, el producto controla lotes. Fecha <code>dd/mm/aaaa</code>.</td></tr>
+      <tr><th>minimo</th><td>Existencia mínima, en esa presentación.</td></tr>
+      <tr><th>Producto existente</th><td>Se agregan las presentaciones nuevas y se actualizan los precios: sirve para cambiar precios en lote.</td></tr>
+    </tbody></table>
+  </div></div></div>
+</div>
+{% endblock %}

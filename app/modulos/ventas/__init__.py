@@ -1,7 +1,10 @@
 """Ventas: consulta, detalle, anulación y reimpresión (ticket 80 mm y hoja carta)."""
 from datetime import date, datetime, time, timedelta
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+import csv
+import io
+
+from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, or_
 
@@ -11,7 +14,7 @@ from app.modulos.comun import obtener_o_404, paginar
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
-from app.services import empresa
+from app.services import configuracion, empresa, reportes
 from app.services import ventas as svc
 
 bp = Blueprint('ventas', __name__, url_prefix='/ventas')
@@ -72,9 +75,42 @@ def anular(id):
     return redirect(url_for('ventas.detalle', id=venta.id))
 
 
+@bp.route('/reporte')
+@permiso_requerido('ventas.ver', 'reportes.ver', 'compras.ver')
+def reporte():
+    """Ventas por producto con costo y ganancia (requiere ver costos: ``compras.ver``)."""
+    desde = _fecha('desde', date.today())
+    hasta = _fecha('hasta', date.today())
+    if hasta < desde:
+        desde, hasta = hasta, desde
+    inicio, fin = datetime.combine(desde, time.min), datetime.combine(hasta + timedelta(days=1), time.min)
+    filas = reportes.ventas_por_producto(inicio, fin)
+    resumen = reportes.ventas_resumen(inicio, fin)
+    if request.args.get('formato') == 'csv':
+        return _csv_reporte(filas, desde, hasta)
+    return render_template('ventas/reporte.html', filas=filas, resumen=resumen, desde=desde, hasta=hasta,
+                           FORMAS=VentaPago.FORMAS)
+
+
+def _csv_reporte(filas, desde, hasta):
+    salida = io.StringIO()
+    escritor = csv.writer(salida, delimiter=';')
+    escritor.writerow(['Código', 'Producto', 'Unidad', 'Cantidad', 'Ventas', 'Importe con IVA', 'Importe sin IVA',
+                       'Costo', 'Ganancia', 'Margen %'])
+    for f in filas:
+        p = f['producto']
+        escritor.writerow([p.sku, p.nombre, p.unidad_base.codigo, f['cantidad_base'], f['ventas'], f['total'],
+                           f['neto'], f['costo'], f['ganancia'], f['margen']])
+    nombre = f'ventas_por_producto_{desde.isoformat()}_{hasta.isoformat()}.csv'
+    # BOM para que Excel en Windows reconozca los acentos.
+    return Response('\ufeff' + salida.getvalue(), mimetype='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename={nombre}'})
+
+
 def _imprimible(plantilla: str, id: int):
     return render_template(plantilla, venta=obtener_o_404(Venta, id), empresa=empresa.empresa_actual(),
-                           FORMAS=VentaPago.FORMAS, imprimir=request.args.get('imprimir') == '1')
+                           FORMAS=VentaPago.FORMAS, imprimir=request.args.get('imprimir') == '1',
+                           pie=configuracion.obtener('ticket_pie'))
 
 
 @bp.route('/<int:id>/ticket')

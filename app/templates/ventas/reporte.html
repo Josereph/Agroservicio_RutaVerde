@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}Reporte de ventas{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ventas.listado') }}">Ventas</a></li><li class="breadcrumb-item active">Reporte por producto</li>{% endblock %}
+{% block content %}
+{% call encabezado('Ventas por producto', 'Del ' ~ desde|fecha ~ ' al ' ~ hasta|fecha ~ ' · solo ventas completadas', 'bar-chart-line') %}
+  <a href="{{ url_for('ventas.reporte', desde=desde.isoformat(), hasta=hasta.isoformat(), formato='csv') }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv"></i> Descargar para Excel</a>
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-3"><label class="form-label small" for="f-d">Desde</label><input id="f-d" type="date" name="desde" value="{{ desde.isoformat() }}" class="form-control"></div>
+  <div class="col-md-3"><label class="form-label small" for="f-h">Hasta</label><input id="f-h" type="date" name="hasta" value="{{ hasta.isoformat() }}" class="form-control"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Ver</button></div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Vendido ({{ resumen.cantidad }} ventas)</div><div class="fs-4 fw-bold">{{ resumen.total|dinero }}</div><div class="small text-muted">IVA incluido {{ resumen.iva|dinero }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Costo de lo vendido</div><div class="fs-4">{{ resumen.costo|dinero }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Ganancia (sin IVA)</div><div class="fs-4 fw-bold text-success">{{ resumen.ganancia|dinero }}</div><div class="small text-muted">margen {{ resumen.margen }} %</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body small">{% for k, v in FORMAS.items() %}<div class="d-flex justify-content-between"><span>{{ v }}</span><span>{{ resumen.formas.get(k, 0)|dinero }}</span></div>{% endfor %}</div></div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover table-sm mb-0">
+  <thead><tr><th>Producto</th><th class="text-end">Cantidad</th><th class="text-end">Ventas</th><th class="text-end">Con IVA</th><th class="text-end">Sin IVA</th><th class="text-end">Costo</th><th class="text-end">Ganancia</th><th class="text-end">Margen</th></tr></thead>
+  <tbody>{% for f in filas %}
+    <tr><td><a href="{{ url_for('productos.detalle', id=f.producto.id) }}">{{ f.producto.nombre }}</a> <span class="small text-muted">{{ f.producto.sku }}</span></td>
+      <td class="text-end">{{ f.cantidad_base|numero(3) }} {{ f.producto.unidad_base.codigo }}</td><td class="text-end">{{ f.ventas }}</td>
+      <td class="text-end">{{ f.total|dinero }}</td><td class="text-end">{{ f.neto|dinero }}</td><td class="text-end">{{ f.costo|dinero }}</td>
+      <td class="text-end {{ 'text-danger' if f.ganancia < 0 }}">{{ f.ganancia|dinero }}</td><td class="text-end">{{ f.margen }} %</td></tr>
+  {% else %}<tr><td colspan="8" class="text-center text-muted py-4">No hay ventas en el periodo.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<p class="small text-muted mt-2">La ganancia usa el costo promedio que tenía cada producto al momento de la venta. El importe sin IVA por producto puede diferir en centavos del total, porque el IVA se redondea por venta.</p>
+{% endblock %}

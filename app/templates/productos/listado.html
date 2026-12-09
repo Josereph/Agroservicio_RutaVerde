@@ -6,6 +6,7 @@
 {% call encabezado('Productos', 'Catálogo de venta: presentaciones, precios y códigos de barra', 'basket') %}
   <a href="{{ url_for('productos.catalogo', catalogo='categorias') }}" class="btn btn-outline-secondary"><i class="bi bi-tags"></i> Categorías</a>
   <a href="{{ url_for('productos.catalogo', catalogo='marcas') }}" class="btn btn-outline-secondary"><i class="bi bi-award"></i> Marcas</a>
+  {% if puede('productos.editar') %}<a href="{{ url_for('productos.importar') }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>{% endif %}
   {% if puede('productos.editar') %}<a href="{{ url_for('productos.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo producto</a>{% endif %}
 {% endcall %}
 <form class="rv-filtros row g-2 align-items-end" method="get">
