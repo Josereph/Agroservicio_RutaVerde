@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado %}
+{% block title %}{{ conductor.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('flota.conductores') }}">Conductores</a></li>
+<li class="breadcrumb-item active">{{ conductor.nombre }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(conductor.nombre, conductor.ESTADOS[conductor.estado], 'person-badge') %}
+  {% if puede('conductores.editar') and puede('conductores.datos_personales') %}<a href="{{ url_for('flota.conductor_editar', id=conductor.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-body"><dl class="rv-dl mb-0">
+    {% if puede('conductores.datos_personales') %}
+    <dt>DUI</dt><dd>{{ conductor.documento }}</dd>
+    <dt>Teléfono</dt><dd>{{ conductor.telefono or '—' }}</dd>
+    <dt>Correo</dt><dd>{{ conductor.correo or '—' }}</dd>
+    {% endif %}
+    <dt>Licencia</dt><dd>{{ conductor.licencia_categoria }} {{ conductor.licencia_numero or '' }}</dd>
+    <dt>Vencimiento</dt><dd class="{{ 'text-danger fw-semibold' if conductor.licencia_vencimiento < hoy }}">{{ conductor.licencia_vencimiento|fecha }}{% if conductor.licencia_vencimiento < hoy %} (vencida){% endif %}</dd>
+    {% if conductor.notas %}<dt>Notas</dt><dd>{{ conductor.notas }}</dd>{% endif %}
+  </dl></div></div></div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Servicios recientes</div>
+      <div class="table-responsive"><table class="table table-sm table-hover">
+        <thead><tr><th>Código</th><th>Cliente</th><th>Programado</th><th>Vehículo</th><th>Estado</th></tr></thead>
+        <tbody>{% for s in servicios %}
+          <tr><td><a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a></td><td>{{ s.cliente.nombre }}</td>
+            <td>{{ s.fecha_programada_inicio|fecha_hora }}</td><td>{{ s.vehiculo.placa if s.vehiculo else '—' }}</td><td>{{ estado(s.estado, Servicio.ESTADOS) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-muted text-center py-3">Sin servicios.</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+    {% if puede('conductores.datos_personales') %}
+    {% with entidad_tipo='conductor', entidad_id=conductor.id %}{% include 'archivos/_panel.html' %}{% endwith %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

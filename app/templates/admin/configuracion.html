@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Configuración{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Configuración</li>{% endblock %}
+{% block content %}
+{{ encabezado('Configuración general', 'Parámetros de la empresa, formato y umbrales de alertas', 'sliders') }}
+<form method="post" class="card" style="max-width: 900px">
+  {{ csrf() }}
+  <div class="card-body row g-3">
+    {% for clave, (defecto, etiqueta, tipo) in parametros.items() if tipo != 'oculto' %}
+    <div class="col-md-6">
+      {% if tipo == 'booleano' %}
+        <div class="form-check mt-4"><input class="form-check-input" type="checkbox" name="{{ clave }}" id="c-{{ clave }}" value="1" {{ 'checked' if obtener(clave) in ['1', 'true'] }}>
+          <label class="form-check-label" for="c-{{ clave }}">{{ etiqueta }}</label></div>
+      {% elif tipo == 'formato_fecha' %}
+        <label class="form-label" for="c-{{ clave }}">{{ etiqueta }}</label>
+        <select class="form-select" name="{{ clave }}" id="c-{{ clave }}">{% for f, nombre in FORMATOS.items() %}<option value="{{ f }}" {{ 'selected' if obtener(clave) == f }}>{{ nombre }}</option>{% endfor %}</select>
+      {% else %}
+        <label class="form-label" for="c-{{ clave }}">{{ etiqueta }}</label>
+        <input class="form-control" name="{{ clave }}" id="c-{{ clave }}" value="{{ obtener(clave) }}" {{ 'inputmode=numeric pattern=[0-9]* ' if tipo == 'entero' }}maxlength="200">
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card-footer bg-white"><button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar configuración</button></div>
+</form>
+{% endblock %}

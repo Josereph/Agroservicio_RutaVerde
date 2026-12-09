@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ usuario.username if usuario else 'Nuevo usuario' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios') }}">Usuarios</a></li>
+<li class="breadcrumb-item active">{{ usuario.username if usuario else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar usuario' if usuario else 'Nuevo usuario', None, 'person-gear') }}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" novalidate class="card">
+      <div class="card-body">
+        {{ form.hidden_tag() }}
+        <div class="row g-3">
+          {% if usuario %}<div class="col-md-6"><label class="form-label">Usuario</label><input class="form-control" value="{{ usuario.username }}" disabled>{{ form.username(type='hidden') }}</div>
+          {% else %}{{ campo(form.username, 'col-md-6') }}{% endif %}
+          {{ campo(form.rol_id, 'col-md-6') }}
+          {{ campo(form.nombre, 'col-md-6') }}{{ campo(form.email, 'col-md-6') }}
+          {% if not usuario %}{{ campo(form.password, 'col-md-6', ayuda='Temporal: mínimo 8 caracteres con letras y números. Se pedirá cambiarla.', autocomplete='new-password') }}{% endif %}
+          {{ campo(form.activo, 'col-md-6') }}
+        </div>
+      </div>
+      <div class="card-footer bg-white d-flex gap-2">
+        <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+        <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+  {% if usuario %}
+  <div class="col-lg-5">
+    <form method="post" action="{{ url_for('admin.usuario_password', id=usuario.id) }}" class="card" data-confirmar="¿Restablecer la contraseña de este usuario?">
+      <div class="card-header">Restablecer contraseña</div>
+      <div class="card-body row g-2">{{ form_pw.hidden_tag() }}{{ campo(form_pw.password, 'col-12', autocomplete='new-password') }}
+        <div class="col-12"><button class="btn btn-sm btn-warning">Restablecer</button></div></div>
+    </form>
+    <div class="small text-muted mt-2">Último acceso: {{ usuario.ultimo_acceso|fecha_hora }} · Creado: {{ usuario.creado_en|fecha_hora }}</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+# Changelog
+
+## [Sin publicar] — Fase 2: diseño y fundamentos de la base de datos (rama `ERP_Fase2_BaseDatos`, 2026-12-09)
+
+### Agregado
+- Migración `a7f3c2d91b40` (sin pérdida de datos, con validación previa y `downgrade`).
+- `uuid` v7 único e inmutable en 20 tablas existentes (`app/utils/identificadores.py`, mezcla `IdentidadGlobal`).
+- `version` con bloqueo optimista en 16 tablas (mezcla `Versionado`); conflicto de edición → 409 con mensaje claro.
+- 38 restricciones `CHECK` nuevas (valores permitidos generados desde los diccionarios de los modelos, rangos,
+  `origen <> destino`, signo del kardex); índice `ix_servicios_programacion`.
+- Tablas `unidades_medida` (20 unidades con conversión exacta, `app/services/unidades.py`), `instalacion`,
+  `eventos_salida` (bandeja de salida transaccional) y `claves_idempotencia` (`app/services/sincronizacion.py`).
+- Tipos numéricos `PrecioUnitario` (4), `Superficie` (4), `Porcentaje` (4), `Factor` (9).
+- Error `OperacionDuplicada`; manejador de `StaleDataError`.
+- `TABLAS` en `app/arquitectura.py`: dominio, alcance multiempresa, sincronizable, versionada y cabecera de cada tabla.
+- 56 pruebas nuevas (211 en total, 83 % de cobertura).
+- Documentación: `DATABASE_DESIGN.md`, `ENTITY_RELATIONSHIP_MODEL.md`, `DATA_DICTIONARY.md`, `DATA_INTEGRITY.md`,
+  `DATABASE_MIGRATIONS.md`, `MULTITENANT_DATA_MODEL.md`, `OFFLINE_DATA_MODEL.md`; ADR 0011–0015.
+
+### Cambiado
+- `migrations/env.py`: en SQLite desactiva las claves foráneas solo durante la migración y verifica
+  `foreign_key_check` al terminar (necesario para recrear tablas con datos).
+- Restaurar un respaldo de una revisión anterior lo migra automáticamente; uno de una revisión desconocida
+  (más nueva) se rechaza sin tocar datos.
+- `inicializar_datos` carga las unidades de medida y la identidad de la instalación.
+- Ninguna aserción de las pruebas de las fases 0–1 se modificó.
+
+## [Sin publicar] — Fase 1: arquitectura empresarial (rama `ERP_Fase1_Arquitectura`, 2026-12-09)
+
+### Agregado
+- `app/nucleo/`: jerarquía de errores (`ErrorAplicacion`, `ReglaNegocioError`, `RecursoNoEncontrado`,
+  `PermisoDenegado`, `ConflictoDatos`, `ServicioNoDisponible`), `ContextoOperacion` (usuario, origen, IP;
+  empresa y sucursal reservados), `unidad_de_trabajo()` y manejo centralizado de errores.
+- `app/arquitectura.py`: 28 dominios con responsabilidad y dependencias, capas, reglas de importación y
+  servicios autorizados a confirmar transacciones.
+- `app/modulos/registro.py`: registro único de módulos web y del menú lateral.
+- Servicios nuevos `clientes`, `ubicaciones`, `flota`; funciones nuevas `finanzas.registrar_gasto`,
+  `inventario.guardar_item`, `mantenimiento.programar`, `incidencias.actualizar_seguimiento`,
+  `alertas.gestionar`, `alertas.actualizar_sin_interrumpir`, `configuracion.validar/actualizar`,
+  `usuarios.registrar_cierre_sesion`, `usuarios.crear_administrador`, `inicializacion.instalar`,
+  `auditoria.registrar_cambios`.
+- Configuración por entorno (`RUTAVERDE_ENV`, `.env`, `RUTAVERDE_HTTPS`) y validación al arrancar.
+- 111 pruebas nuevas (arquitectura, núcleo, configuración, servicios): 155 en total, 82 % de cobertura.
+- Documentación: `ARCHITECTURE.md` (reescrito), `MODULES.md` (28 dominios), `DEPENDENCIES.md`, `DATA_FLOW.md`,
+  `OFFLINE_FIRST.md`, `SECURITY_ARCHITECTURE.md`, `docs/adr/` (ADR 0001–0010).
+
+### Cambiado
+- Las rutas ya no escriben en la base: delegan en servicios y delimitan la transacción con `unidad_de_trabajo`.
+- `mantenimiento.completar` registra el gasto mediante `finanzas.registrar_gasto` (antes creaba `Gasto` directamente).
+- La auditoría toma autor, origen e IP del contexto de operación (funciona desde web y consola); los comandos
+  `flask rv` quedan auditados con origen «consola».
+- `inicializacion.inicializar_datos` ya no confirma por sí misma; `flask rv crear-admin` usa el servicio de usuarios.
+- `create_app()` sin argumentos elige la configuración por entorno (producción por defecto); `run.py` también.
+- El menú lateral se genera desde el registro de módulos.
+
+### Sin cambios
+- Modelo de datos y migraciones (sin revisiones nuevas; `flask db check` sin diferencias), URL, plantillas de
+  pantallas, permisos y dependencias de `requirements.txt`.
+
+## [Sin publicar] — Fase 0: recuperación (rama `ERP_Fase0_Recuperacion`, 2026-12-09)
+
+### Agregado
+- Capa web modular: 14 blueprints (`auth`, `panel`, `clientes`, `ubicaciones`, `flota`, `servicios`, `archivos`,
+  `incidencias`, `mantenimiento`, `inventario`, `finanzas`, `alertas`, `reportes`, `admin`) con formularios validados.
+- Autenticación (Flask-Login), instalación inicial, bloqueo por intentos fallidos, cambio obligatorio de contraseña.
+- Usuarios, roles editables y permisos por acción validados en el servidor; auditoría filtrable.
+- Protección CSRF global y cabeceras de seguridad.
+- Respaldos: creación, verificación, restauración (CLI y web) y respaldo automático diario.
+- Reportes con exportación CSV y PDF; exportación CSV de servicios.
+- Migraciones Alembic (revisión `83136e2cd7a5`) y comandos `flask rv …`.
+- Servidor de producción waitress (`python run.py`).
+- 44 pruebas automatizadas (78 % de cobertura).
+- `.gitignore`, `requirements-dev.txt`, `pytest.ini` y documentación (`docs/`, `MASTER_PROGRESS.md`).
+
+### Cambiado
+- Modelo de datos reorganizado en `app/models/` y reglas de negocio en `app/services/` (trabajo recuperado de la refactorización del 23-10-2026).
+- Base de datos por defecto: SQLite local en `instance/` (antes MySQL con credenciales en el código).
+- Interfaz nueva con Bootstrap 5 e iconos locales; sin dependencias de internet.
+- Dependencias fijadas a versiones verificadas.
+
+### Eliminado
+- `app/routes.py`, plantillas `layouts/` y `Modules/`, CSS/JS y animaciones asociadas: no funcionaban con el modelo
+  actual y su funcionalidad fue reimplementada. Se conservan en `main`, en el historial y en
+  `instance/backups/codigo_original_2026-10-23.zip`.
+- Credenciales de MySQL del código (siguen en el historial: ver SECURITY.md H-01).
+- Del control de versiones: archivos `.pyc`, `instance/app.db` y el duplicado vacío `Base De Datos.txt`.

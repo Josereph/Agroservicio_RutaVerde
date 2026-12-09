@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ 'Editar conductor' if conductor else 'Nuevo conductor' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('flota.conductores') }}">Conductores</a></li>
+<li class="breadcrumb-item active">{{ conductor.nombre if conductor else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar conductor' if conductor else 'Nuevo conductor', None, 'person-badge') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.nombre, 'col-md-6') }}{{ campo(form.documento, 'col-md-3') }}{{ campo(form.estado, 'col-md-3') }}
+      {{ campo(form.telefono, 'col-md-4') }}{{ campo(form.correo, 'col-md-8') }}
+      {{ campo(form.licencia_numero, 'col-md-4') }}{{ campo(form.licencia_categoria, 'col-md-4') }}{{ campo(form.licencia_vencimiento, 'col-md-4') }}
+      {{ campo(form.notas, 'col-12') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('flota.conductor_detalle', id=conductor.id) if conductor else url_for('flota.conductores') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

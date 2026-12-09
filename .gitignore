@@ -1,0 +1,38 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Caché de Python y pruebas
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secretos y configuración local
+.env
+*.env
+instance/secret_key
+
+# Datos operativos locales (bases, archivos subidos, respaldos, registros)
+instance/*.db
+instance/*.db-wal
+instance/*.db-shm
+instance/uploads/
+instance/backups/
+instance/logs/
+instance/exports/
+instance/tmp/
+
+# Editor
+.vscode/
+.idea/
+
+# Volcados de bases de datos
+*.dump
+
+# Empaquetado
+build/
+dist/
+*.spec

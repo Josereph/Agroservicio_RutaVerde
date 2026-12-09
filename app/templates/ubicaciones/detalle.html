@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado %}
+{% block title %}{{ ubicacion.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ubicaciones.listado') }}">Ubicaciones</a></li>
+<li class="breadcrumb-item active">{{ ubicacion.nombre }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(ubicacion.nombre, ubicacion.municipio.nombre_completo, 'geo-alt') %}
+  {% if puede('ubicaciones.editar') %}<a href="{{ url_for('ubicaciones.editar', id=ubicacion.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-body"><dl class="rv-dl mb-0">
+    <dt>Dirección</dt><dd>{{ ubicacion.direccion }}</dd>
+    <dt>Referencia</dt><dd>{{ ubicacion.referencia or '—' }}</dd>
+    <dt>Uso</dt><dd>{{ ubicacion.TIPOS[ubicacion.tipo] }}{% if ubicacion.frecuente %} · frecuente{% endif %}</dd>
+    <dt>Cliente</dt><dd>{% if ubicacion.cliente %}<a href="{{ url_for('clientes.detalle', id=ubicacion.cliente.id) }}">{{ ubicacion.cliente.nombre }}</a>{% else %}Uso general{% endif %}</dd>
+    <dt>Estado</dt><dd>{{ 'Activa' if ubicacion.activo else 'Inactiva' }}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-header">Servicios relacionados (últimos 30)</div>
+    <div class="table-responsive"><table class="table table-sm table-hover">
+      <thead><tr><th>Código</th><th>Cliente</th><th>Rol</th><th>Programado</th><th>Estado</th></tr></thead>
+      <tbody>{% for s in servicios %}
+        <tr><td><a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a></td><td>{{ s.cliente.nombre }}</td>
+          <td>{{ 'Origen' if s.origen_id == ubicacion.id else 'Destino' }}</td><td>{{ s.fecha_programada_inicio|fecha_hora }}</td>
+          <td>{{ estado(s.estado, Servicio.ESTADOS) }}</td></tr>
+      {% else %}<tr><td colspan="5" class="text-center text-muted py-3">Sin servicios.</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+</div>
+{% endblock %}

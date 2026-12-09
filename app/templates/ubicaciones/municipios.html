@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}Municipios{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ubicaciones.listado') }}">Ubicaciones</a></li>
+<li class="breadcrumb-item active">Municipios</li>{% endblock %}
+{% block content %}
+{{ encabezado('Catálogo geográfico', 'Departamentos y municipios disponibles para ubicaciones y clientes', 'map') }}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <form method="post" novalidate class="card"><div class="card-header">Agregar municipio</div>
+      <div class="card-body row g-3">{{ form.hidden_tag() }}
+        {{ campo(form.departamento_id, 'col-12') }}{{ campo(form.nombre, 'col-12') }}
+        <div class="col-12"><button class="btn btn-success" type="submit">Agregar</button></div>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    {% for d in departamentos %}
+      <h2 class="h6 mt-2">{{ d.nombre }} <span class="text-muted small">({{ d.municipios|length }})</span></h2>
+      <p class="small text-muted mb-2">{{ d.municipios|map(attribute='nombre')|join(', ') }}</p>
+    {% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

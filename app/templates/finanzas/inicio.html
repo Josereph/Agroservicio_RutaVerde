@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Cobros y gastos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Cobros y gastos</li>{% endblock %}
+{% macro anular(tipo, r) -%}
+{% if puede('finanzas.editar') and not r.anulado and not (tipo == 'gasto' and r.mantenimiento_id) %}
+<form method="post" action="{{ url_for('finanzas.anular', tipo=tipo, id=r.id) }}" class="d-flex gap-1" data-confirmar="¿Anular este registro?">
+  {{ csrf() }}<input name="motivo" class="form-control form-control-sm" placeholder="Motivo" required style="width:8rem">
+  <button class="btn btn-sm btn-outline-danger" title="Anular"><i class="bi bi-x-circle"></i></button></form>
+{% endif %}
+{%- endmacro %}
+{% block content %}
+{% call encabezado('Cobros y gastos operativos', 'Registro de caja operativa. No sustituye la contabilidad oficial ni la facturación electrónica.', 'cash-coin') %}
+  {% if puede('finanzas.editar') %}<a href="{{ url_for('finanzas.gasto_nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Registrar gasto</a>{% endif %}
+{% endcall %}
+{% if servicio %}
+<div class="alert alert-info">Mostrando movimientos del servicio <a href="{{ url_for('servicios.detalle', id=servicio.id) }}">{{ servicio.codigo }}</a>. <a href="{{ url_for('finanzas.inicio') }}">Ver todo</a></div>
+{% else %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-d">Desde</label><input id="f-d" type="date" name="desde" value="{{ desde.isoformat() }}" class="form-control"></div>
+  <div class="col-md-4"><label class="form-label small" for="f-h">Hasta</label><input id="f-h" type="date" name="hasta" value="{{ hasta.isoformat() }}" class="form-control"></div>
+  <div class="col-md-4 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Aplicar periodo</button></div>
+</form>
+<div class="row g-3 mb-3">
+  {% for etiqueta, valor in [('Cotizado', resumen.cotizado), ('Devengado (entregados)', resumen.devengado), ('Cobrado', resumen.cobrado), ('Gastos', resumen.gastos), ('Resultado de caja', resumen.resultado_caja), ('Saldo pendiente', resumen.saldo_pendiente)] %}
+  <div class="col-md-4 col-xl-2"><div class="card rv-kpi h-100"><div class="rv-kpi-label">{{ etiqueta }}</div><div class="rv-kpi-valor fs-5 {{ 'text-danger' if valor < 0 }}">{{ valor|dinero }}</div></div></div>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-xl-6"><div class="card"><div class="card-header">Cobros</div>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th>Fecha</th><th>Servicio</th><th>Método</th><th class="text-end">Monto</th><th></th></tr></thead>
+      <tbody>{% for c in cobros %}
+        <tr class="{{ 'text-decoration-line-through text-muted' if c.anulado }}"><td>{{ c.fecha|fecha }}</td><td><a href="{{ url_for('servicios.detalle', id=c.servicio_id) }}">{{ c.servicio.codigo }}</a></td>
+          <td>{{ Cobro.METODOS[c.metodo] }}{% if c.referencia %} · {{ c.referencia }}{% endif %}</td><td class="text-end">{{ c.monto|dinero }}</td>
+          <td>{% if c.anulado %}<span class="badge text-bg-secondary" title="{{ c.motivo_anulacion }}">Anulado</span>{% else %}{{ anular('cobro', c) }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="text-center text-muted py-3">Sin cobros en el periodo.</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+  <div class="col-xl-6"><div class="card"><div class="card-header">Gastos</div>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="text-end">Monto</th><th></th></tr></thead>
+      <tbody>{% for g in gastos %}
+        <tr class="{{ 'text-decoration-line-through text-muted' if g.anulado }}"><td>{{ g.fecha|fecha }}</td><td>{{ Gasto.CATEGORIAS[g.categoria] }}</td>
+          <td class="small">{{ g.descripcion }}{% if g.servicio %} · <a href="{{ url_for('servicios.detalle', id=g.servicio.id) }}">{{ g.servicio.codigo }}</a>{% endif %}{% if g.vehiculo %} · {{ g.vehiculo.placa }}{% endif %}</td>
+          <td class="text-end">{{ g.monto|dinero }}</td>
+          <td>{% if g.anulado %}<span class="badge text-bg-secondary" title="{{ g.motivo_anulacion }}">Anulado</span>{% else %}{{ anular('gasto', g) }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="text-center text-muted py-3">Sin gastos en el periodo.</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}Reportes{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Reportes</li>{% endblock %}
+{% macro ranking(titulo, filas) -%}
+<div class="card h-100"><div class="card-header">{{ titulo }}</div>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Nombre</th><th class="text-end">Servicios</th><th class="text-end">Entregados</th><th class="text-end">Importe</th></tr></thead>
+    <tbody>{% for f in filas[:10] %}<tr><td>{{ f.nombre }}</td><td class="text-end">{{ f.servicios }}</td><td class="text-end">{{ f.entregados }}</td><td class="text-end">{{ f.importe|dinero }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-center text-muted py-3">Sin datos en el periodo.</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+{%- endmacro %}
+{% block content %}
+{% call encabezado('Reportes operativos', 'Periodo del ' ~ (desde|fecha) ~ ' al ' ~ (hasta|fecha), 'bar-chart-line') %}
+  {% if puede('reportes.exportar') %}
+  <a href="{{ url_for('reportes.exportar_csv', desde=desde, hasta=hasta) }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV</a>
+  <a href="{{ url_for('reportes.exportar_pdf', desde=desde, hasta=hasta) }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-pdf"></i> PDF</a>
+  {% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-d">Desde</label><input id="f-d" type="date" name="desde" value="{{ desde.isoformat() }}" class="form-control"></div>
+  <div class="col-md-4"><label class="form-label small" for="f-h">Hasta</label><input id="f-h" type="date" name="hasta" value="{{ hasta.isoformat() }}" class="form-control"></div>
+  <div class="col-md-4 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Aplicar</button></div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Servicios del periodo</div><div class="rv-kpi-valor">{{ d.total }}</div></div></div>
+  <div class="col-md-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Entregados</div><div class="rv-kpi-valor">{{ d.entregados }}</div></div></div>
+  <div class="col-md-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Entregas a tiempo</div><div class="rv-kpi-valor">{{ (d.cumplimiento ~ ' %') if d.cumplimiento is not none else 'N/D' }}</div></div></div>
+  <div class="col-md-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Incidencias</div><div class="rv-kpi-valor">{{ d.incidencias_total }}</div></div></div>
+  {% if puede('finanzas.ver') %}
+  {% for etiqueta, clave in [('Cotizado','cotizado'),('Devengado','devengado'),('Cobrado','cobrado'),('Gastos','gastos'),('Resultado de caja','resultado_caja'),('Saldo pendiente','saldo_pendiente')] %}
+  <div class="col-md-4 col-xl-2"><div class="card rv-kpi h-100"><div class="rv-kpi-label">{{ etiqueta }}</div><div class="rv-kpi-valor fs-5">{{ d.finanzas[clave]|dinero }}</div></div></div>
+  {% endfor %}
+  {% endif %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Servicios por estado</div><div class="card-body"><canvas id="gEstados" height="230" role="img" aria-label="Servicios por estado"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Incidencias por tipo</div>
+    <ul class="list-group list-group-flush">{% for tipo, n in d.incidencias_por_tipo.items() %}<li class="list-group-item d-flex justify-content-between">{{ tipo }}<span class="badge text-bg-secondary">{{ n }}</span></li>
+    {% else %}<li class="list-group-item text-muted">Sin incidencias en el periodo.</li>{% endfor %}</ul></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-4">{{ ranking('Por cliente', d.por_cliente) }}</div>
+  <div class="col-xl-4">{{ ranking('Por vehículo', d.por_vehiculo) }}</div>
+  <div class="col-xl-4">{{ ranking('Por conductor', d.por_conductor) }}</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+(function () {
+  var etiquetas = {{ Servicio.ESTADOS.values()|list|tojson }};
+  var valores = {{ d.por_estado.values()|list|tojson }};
+  var lienzo = document.getElementById('gEstados');
+  if (!lienzo || typeof Chart === 'undefined') { return; }
+  new Chart(lienzo, { type: 'bar', data: { labels: etiquetas, datasets: [{ label: 'Servicios', data: valores, backgroundColor: '#2e8a57' }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+})();
+</script>
+{% endblock %}

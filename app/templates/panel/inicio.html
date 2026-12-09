@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+{% call encabezado('Panel de operación', 'Resumen calculado con los datos registrados', 'speedometer2') %}
+  {% if puede('servicios.editar') %}<a href="{{ url_for('servicios.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo servicio</a>{% endif %}
+{% endcall %}
+
+<div class="row g-3 mb-3">
+  {% set kpis = [
+    ('Servicios abiertos', ind.abiertos, 'truck', url_for('servicios.listado', estado='abiertos')),
+    ('En tránsito', ind.en_transito, 'signpost-2', url_for('servicios.listado', estado='en_transito')),
+    ('Atrasados', ind.atrasados, 'hourglass-split', url_for('servicios.listado', estado='atrasado')),
+    ('Entregados este mes', ind.entregados_mes, 'check2-circle', url_for('servicios.listado', estado='entregado')),
+  ] %}
+  {% for titulo, valor, icono, url in kpis %}
+  <div class="col-sm-6 col-xl-3">
+    <a href="{{ url }}" class="card rv-kpi text-decoration-none text-reset h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div><div class="rv-kpi-label">{{ titulo }}</div><div class="rv-kpi-valor {{ 'text-danger' if icono == 'hourglass-split' and valor }}">{{ valor }}</div></div>
+        <i class="bi bi-{{ icono }}"></i>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+  <div class="col-sm-6 col-xl-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Vehículos disponibles</div><div class="rv-kpi-valor">{{ ind.vehiculos_disponibles }} <small class="text-muted fs-6">de {{ ind.vehiculos_total }}</small></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Conductores activos</div><div class="rv-kpi-valor">{{ ind.conductores_activos }}</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Incidencias abiertas</div><div class="rv-kpi-valor {{ 'text-danger' if ind.incidencias_abiertas }}">{{ ind.incidencias_abiertas }}</div></div></div>
+  {% if puede('finanzas.ver') %}
+  <div class="col-sm-6 col-xl-3"><div class="card rv-kpi h-100"><div class="rv-kpi-label">Cobrado / gastado este mes</div><div class="rv-kpi-valor fs-5">{{ ind.cobrado_mes|dinero }} <span class="text-muted">/</span> {{ ind.gastos_mes|dinero }}</div></div></div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span>Próximos servicios y en curso</span>
+        <a href="{{ url_for('servicios.listado', orden='programacion', estado='abiertos') }}" class="small">Ver todos</a></div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Código</th><th>Cliente</th><th>Programado</th><th>Vehículo</th><th>Estado</th></tr></thead>
+          <tbody>
+          {% for s in proximos %}
+            <tr>
+              <td><a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a>{% if s.atrasado %} <span class="badge text-bg-danger">Atrasado</span>{% endif %}</td>
+              <td>{{ s.cliente.nombre }}</td>
+              <td>{{ s.fecha_programada_inicio|fecha_hora }}</td>
+              <td>{{ s.vehiculo.placa if s.vehiculo else '—' }}</td>
+              <td>{{ estado(s.estado, Servicio.ESTADOS) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No hay servicios programados ni en curso.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card mb-3">
+      <div class="card-header">Servicios por estado</div>
+      <div class="card-body"><canvas id="graficoEstados" height="220" aria-label="Servicios por estado" role="img"></canvas></div>
+    </div>
+    {% if puede('alertas.ver') %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between"><span>Alertas prioritarias</span><a href="{{ url_for('alertas.listado') }}" class="small">Ver todas</a></div>
+      <ul class="list-group list-group-flush">
+        {% for a in alertas %}
+        <li class="list-group-item"><span class="badge text-bg-{{ 'danger' if a.prioridad == 'critica' else 'warning' if a.prioridad == 'alta' else 'info' }}">{{ a.PRIORIDADES[a.prioridad] }}</span>
+          {{ a.titulo }}<div class="small text-muted">{{ a.descripcion }}</div></li>
+        {% else %}
+        <li class="list-group-item text-muted">Sin alertas activas.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+  (function () {
+    var datos = {{ grafico|tojson }};
+    var lienzo = document.getElementById('graficoEstados');
+    if (!lienzo || typeof Chart === 'undefined') { return; }
+    new Chart(lienzo, {
+      type: 'bar',
+      data: { labels: datos.etiquetas, datasets: [{ label: 'Servicios', data: datos.valores, backgroundColor: '#2e8a57' }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  })();
+</script>
+{% endblock %}

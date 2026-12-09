@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}Usuarios y roles{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Usuarios y roles</li>{% endblock %}
+{% block content %}
+{% call encabezado('Usuarios y roles', 'Los permisos se validan en el servidor para cada acción', 'person-gear') %}
+  <a href="{{ url_for('admin.usuario_rol') }}" class="btn btn-outline-primary"><i class="bi bi-shield-plus"></i> Nuevo rol</a>
+  <a href="{{ url_for('admin.usuario_nuevo') }}" class="btn btn-success"><i class="bi bi-person-plus"></i> Nuevo usuario</a>
+{% endcall %}
+<div class="row g-3">
+  <div class="col-xl-8"><div class="card"><div class="card-header">Usuarios</div>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Último acceso</th><th>Estado</th></tr></thead>
+      <tbody>{% for u in usuarios %}
+        <tr><td><a href="{{ url_for('admin.usuario_editar', id=u.id) }}">{{ u.username }}</a></td><td>{{ u.nombre }}</td><td>{{ u.rol.nombre }}</td>
+          <td>{{ u.ultimo_acceso|fecha_hora }}</td>
+          <td>{% if not u.activo %}<span class="badge text-bg-secondary">Inactivo</span>{% elif u.bloqueado_hasta and u.bloqueado_hasta > ahora %}<span class="badge text-bg-warning">Bloqueo temporal</span>{% else %}<span class="badge text-bg-success">Activo</span>{% endif %}
+            {% if u.debe_cambiar_password %}<span class="badge text-bg-info">Debe cambiar contraseña</span>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div></div></div>
+  <div class="col-xl-4"><div class="card"><div class="card-header">Roles</div>
+    <ul class="list-group list-group-flush">{% for r in roles %}
+      <li class="list-group-item"><a href="{{ url_for('admin.usuario_rol', id=r.id) }}">{{ r.nombre }}</a> <span class="badge text-bg-light">{{ r.permisos|length }} permisos</span>
+        <div class="small text-muted">{{ r.descripcion or '' }}</div></li>
+    {% endfor %}</ul></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado, campo %}
+{% block title %}Incidencia #{{ i.id }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('incidencias.listado') }}">Incidencias</a></li>
+<li class="breadcrumb-item active">#{{ i.id }}</li>{% endblock %}
+{% block content %}
+{% call encabezado('Incidencia #' ~ i.id ~ ': ' ~ i.titulo, Incidencia.TIPOS[i.tipo], 'exclamation-octagon') %}
+  {{ estado(i.prioridad, Incidencia.PRIORIDADES) }} {{ estado(i.estado, Incidencia.ESTADOS) }}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body"><dl class="rv-dl mb-0">
+      <dt>Descripción</dt><dd>{{ i.descripcion }}</dd>
+      <dt>Ocurrió</dt><dd>{{ i.fecha_ocurrencia|fecha_hora }}</dd>
+      <dt>Servicio</dt><dd>{% if i.servicio %}<a href="{{ url_for('servicios.detalle', id=i.servicio.id) }}">{{ i.servicio.codigo }}</a> · {{ i.servicio.cliente.nombre }}{% else %}—{% endif %}</dd>
+      <dt>Vehículo / conductor</dt><dd>{{ i.vehiculo.etiqueta if i.vehiculo else '—' }} · {{ i.conductor.nombre if i.conductor else '—' }}</dd>
+      <dt>Responsable</dt><dd>{{ i.responsable.nombre if i.responsable else 'Sin asignar' }}</dd>
+      <dt>Acciones correctivas</dt><dd>{{ i.acciones_correctivas or '—' }}</dd>
+      <dt>Solución</dt><dd>{{ i.solucion or '—' }}</dd>
+      <dt>Registrada</dt><dd>{{ i.creado_en|fecha_hora }} por {{ i.creado_por.nombre if i.creado_por else '—' }}</dd>
+      {% if i.fecha_cierre %}<dt>Cerrada</dt><dd>{{ i.fecha_cierre|fecha_hora }} por {{ i.cerrada_por.nombre if i.cerrada_por else '—' }}</dd>{% endif %}
+    </dl></div></div>
+    {% with entidad_tipo='incidencia', entidad_id=i.id %}{% include 'archivos/_panel.html' %}{% endwith %}
+  </div>
+  <div class="col-lg-5">
+    {% if puede('incidencias.editar') and i.estado != 'cerrada' %}
+    {% if faltantes %}<div class="alert alert-info small"><strong>Para resolver o cerrar falta:</strong><ul class="mb-0">{% for f in faltantes %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+    <div class="card mb-3"><div class="card-header">Seguimiento</div>
+      <form method="post" action="{{ url_for('incidencias.seguimiento', id=i.id) }}" class="card-body row g-2">
+        {{ form_seg.hidden_tag() }}
+        {{ campo(form_seg.responsable_id, 'col-md-7') }}{{ campo(form_seg.prioridad, 'col-md-5') }}
+        {{ campo(form_seg.acciones_correctivas, 'col-12', rows=3) }}{{ campo(form_seg.solucion, 'col-12', rows=3) }}
+        <div class="col-12"><button class="btn btn-sm btn-success">Guardar seguimiento</button></div>
+      </form>
+    </div>
+    {% if form_estado.nuevo.choices %}
+    <div class="card"><div class="card-header">Cambiar estado</div>
+      <form method="post" action="{{ url_for('incidencias.cambiar_estado', id=i.id) }}" class="card-body row g-2">
+        {{ form_estado.hidden_tag() }}{{ campo(form_estado.nuevo, 'col-md-5') }}{{ campo(form_estado.nota, 'col-md-7') }}
+        <div class="col-12"><button class="btn btn-sm btn-primary">Aplicar</button></div>
+      </form>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

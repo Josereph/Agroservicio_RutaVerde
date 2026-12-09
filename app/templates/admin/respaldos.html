@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, boton_post, csrf %}
+{% block title %}Respaldos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Respaldos</li>{% endblock %}
+{% block content %}
+{% call encabezado('Copias de seguridad', 'Incluyen la base de datos y los archivos adjuntos. Guarda copias fuera de este equipo.', 'database-check') %}
+  {{ boton_post(url_for('admin.respaldo_crear'), 'Crear respaldo ahora', 'btn-success', 'plus-lg') }}
+{% endcall %}
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Archivo</th><th class="text-end">Tamaño</th><th>Acciones</th></tr></thead>
+  <tbody>{% for r in respaldos %}
+    <tr><td><code>{{ r.nombre }}</code></td><td class="text-end">{{ (r.tamano / 1048576)|round(2) }} MB</td>
+      <td class="d-flex flex-wrap gap-1">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.respaldo_descargar', nombre=r.nombre) }}"><i class="bi bi-download"></i> Descargar</a>
+        {{ boton_post(url_for('admin.respaldo_verificar', nombre=r.nombre), 'Verificar', 'btn-outline-primary', 'shield-check') }}
+        <form method="post" action="{{ url_for('admin.respaldo_restaurar', nombre=r.nombre) }}" class="d-flex gap-1" data-confirmar="Se reemplazarán TODOS los datos actuales por los del respaldo (antes se guardará una copia del estado actual). ¿Continuar?">
+          {{ csrf() }}<input name="confirmacion" class="form-control form-control-sm" placeholder="Escribe RESTAURAR" style="width:10rem" required>
+          <button class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise"></i> Restaurar</button></form>
+      </td></tr>
+  {% else %}<tr><td colspan="3" class="text-center text-muted py-4">No hay respaldos todavía.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, campo %}
+{% block title %}{{ item.codigo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('inventario.listado') }}">Inventario</a></li>
+<li class="breadcrumb-item active">{{ item.codigo }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(item.codigo ~ ' · ' ~ item.descripcion, item.CATEGORIAS[item.categoria], 'box-seam') %}
+  {% if puede('inventario.editar') %}<a href="{{ url_for('inventario.formulario', id=item.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card rv-kpi mb-3 {{ 'border-warning' if item.stock_bajo }}"><div class="rv-kpi-label">Existencia actual</div>
+      <div class="rv-kpi-valor">{{ item.stock_actual|numero(3) }} <small class="fs-6 text-muted">{{ item.unidad }}</small></div>
+      <div class="small text-muted">Mínimo {{ item.stock_minimo|numero(3) }} · Costo {{ item.costo_unitario|dinero }} · Valor {{ (item.stock_actual * item.costo_unitario)|dinero }}</div></div>
+    {% if puede('inventario.editar') and item.activo %}
+    <div class="card"><div class="card-header">Registrar movimiento</div>
+      <form method="post" action="{{ url_for('inventario.movimiento', id=item.id) }}" class="card-body row g-2" data-confirmar="¿Registrar el movimiento? No podrá modificarse; las correcciones se hacen con un ajuste.">
+        {{ form.hidden_tag() }}
+        {% if not puede('inventario.ajustar') %}{% set _ = form.tipo.choices.pop() %}{% endif %}
+        {{ campo(form.tipo, 'col-md-6') }}{{ campo(form.cantidad, 'col-md-6', ayuda='En ajustes, use negativo para restar.') }}
+        {{ campo(form.costo_unitario, 'col-12') }}{{ campo(form.motivo, 'col-12') }}
+        <div class="col-12"><button class="btn btn-sm btn-success">Registrar</button></div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-8"><div class="card"><div class="card-header">Kardex</div>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th class="text-end">Cantidad</th><th class="text-end">Saldo</th><th class="text-end">Costo</th><th>Motivo</th><th>Usuario</th></tr></thead>
+      <tbody>{% for mv in pag.items %}
+        <tr><td>{{ mv.fecha|fecha_hora }}</td><td>{{ InventarioMovimiento.TIPOS[mv.tipo] }}</td>
+          <td class="text-end {{ 'text-danger' if mv.cantidad < 0 else 'text-success' }}">{{ mv.cantidad|numero(3) }}</td>
+          <td class="text-end">{{ mv.stock_resultante|numero(3) }}</td><td class="text-end">{{ mv.costo_unitario|dinero }}</td>
+          <td class="small">{{ mv.motivo }}{% if mv.mantenimiento_id %} (<a href="{{ url_for('mantenimiento.detalle', id=mv.mantenimiento_id) }}">mant. #{{ mv.mantenimiento_id }}</a>){% endif %}</td>
+          <td class="small">{{ mv.usuario.nombre if mv.usuario else '—' }}</td></tr>
+      {% else %}<tr><td colspan="7" class="text-center text-muted py-3">Sin movimientos.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+    {{ paginacion(pag, 'inventario.detalle') }}
+  </div>
+</div>
+{% endblock %}

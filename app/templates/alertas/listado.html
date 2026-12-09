@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado, boton_post, csrf %}
+{% block title %}Alertas{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Alertas</li>{% endblock %}
+{% block content %}
+{% call encabezado('Alertas', 'Generadas automáticamente a partir de vencimientos, atrasos, incidencias y existencias', 'bell') %}
+  {{ boton_post(url_for('alertas.actualizar'), 'Recalcular ahora', 'btn-outline-primary', 'arrow-clockwise') }}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-5"><label class="form-label small" for="f-e">Estado</label><select id="f-e" name="estado" class="form-select">
+    {% for k, v in Alerta.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado', 'activa') == k }}>{{ v }}</option>{% endfor %}
+    <option value="todas" {{ 'selected' if request.args.get('estado') == 'todas' }}>Todas</option></select></div>
+  <div class="col-md-5"><label class="form-label small" for="f-p">Prioridad</label><select id="f-p" name="prioridad" class="form-select"><option value="">Todas</option>
+    {% for k, v in Alerta.PRIORIDADES.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('prioridad') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Prioridad</th><th>Alerta</th><th>Detectada</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for a in pag.items %}
+    <tr><td>{{ estado(a.prioridad, Alerta.PRIORIDADES) }}</td>
+      <td>{% set enlace = url_alerta(a) %}{% if enlace %}<a href="{{ enlace }}">{{ a.titulo }}</a>{% else %}{{ a.titulo }}{% endif %}<div class="small text-muted">{{ a.descripcion }}</div>
+        {% if a.nota_resolucion %}<div class="small"><i class="bi bi-chat-left-text"></i> {{ a.nota_resolucion }}</div>{% endif %}</td>
+      <td class="small">{{ a.creada_en|fecha_hora }}</td><td>{{ estado(a.estado, Alerta.ESTADOS) }}</td>
+      <td>{% if a.estado == 'activa' and puede('alertas.gestionar') %}
+        <form method="post" action="{{ url_for('alertas.gestionar', id=a.id, accion='descartar') }}" class="d-flex gap-1">{{ csrf() }}
+          <input name="nota" class="form-control form-control-sm" placeholder="Nota" style="width:8rem">
+          <button class="btn btn-sm btn-outline-secondary" title="Descartar: no volverá a mostrarse mientras la condición sea la misma">Descartar</button></form>
+      {% endif %}</td></tr>
+  {% else %}{{ vacio('No hay alertas con estos filtros.', 5) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'alertas.listado') }}
+{% endblock %}

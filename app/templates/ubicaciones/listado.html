@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Ubicaciones{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Ubicaciones</li>{% endblock %}
+{% block content %}
+{% call encabezado('Ubicaciones', 'Orígenes y destinos de los servicios', 'geo-alt') %}
+  {% if puede('ubicaciones.editar') %}
+    <a href="{{ url_for('ubicaciones.municipios') }}" class="btn btn-outline-secondary"><i class="bi bi-map"></i> Municipios</a>
+    <a href="{{ url_for('ubicaciones.nueva') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nueva ubicación</a>
+  {% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small">Buscar</label><input type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Nombre, dirección o municipio"></div>
+  <div class="col-md-3"><label class="form-label small">Departamento</label><select name="departamento" class="form-select"><option value="">Todos</option>
+    {% for d in departamentos %}<option value="{{ d.id }}" {{ 'selected' if request.args.get('departamento', type=int) == d.id }}>{{ d.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">Uso</label><select name="tipo" class="form-select"><option value="">Todos</option>
+    {% for k, v in Ubicacion.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('tipo') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><label class="form-label small">Estado</label><select name="estado" class="form-select">
+    <option value="activas">Activas</option><option value="todas" {{ 'selected' if request.args.get('estado') == 'todas' }}>Todas</option></select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Nombre</th><th>Dirección</th><th>Municipio</th><th>Uso</th><th>Cliente</th></tr></thead>
+  <tbody>
+  {% for u in pag.items %}
+    <tr><td><a href="{{ url_for('ubicaciones.detalle', id=u.id) }}">{{ u.nombre }}</a>{% if u.frecuente %} <i class="bi bi-star-fill text-warning" title="Frecuente"></i>{% endif %}{% if not u.activo %} <span class="badge text-bg-secondary">Inactiva</span>{% endif %}</td>
+      <td>{{ u.direccion }}</td><td>{{ u.municipio.nombre_completo }}</td><td>{{ Ubicacion.TIPOS[u.tipo] }}</td>
+      <td>{{ u.cliente.nombre if u.cliente else '—' }}</td></tr>
+  {% else %}{{ vacio(columnas=5) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'ubicaciones.listado') }}
+{% endblock %}

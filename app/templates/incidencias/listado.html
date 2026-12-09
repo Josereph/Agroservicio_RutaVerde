@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado %}
+{% block title %}Incidencias{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Incidencias</li>{% endblock %}
+{% block content %}
+{% call encabezado('Incidencias', 'Problemas de entrega, carga, vehículos y documentación', 'exclamation-octagon') %}
+  {% if puede('incidencias.editar') %}<a href="{{ url_for('incidencias.nueva') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nueva incidencia</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-3"><label class="form-label small" for="f-e">Estado</label><select id="f-e" name="estado" class="form-select">
+    <option value="pendientes">Pendientes</option>{% for k, v in Incidencia.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado') == k }}>{{ v }}</option>{% endfor %}
+    <option value="todas" {{ 'selected' if request.args.get('estado') == 'todas' }}>Todas</option></select></div>
+  <div class="col-md-4"><label class="form-label small" for="f-t">Tipo</label><select id="f-t" name="tipo" class="form-select"><option value="">Todos</option>
+    {% for k, v in Incidencia.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('tipo') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label small" for="f-p">Prioridad</label><select id="f-p" name="prioridad" class="form-select"><option value="">Todas</option>
+    {% for k, v in Incidencia.PRIORIDADES.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('prioridad') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>#</th><th>Título</th><th>Tipo</th><th>Servicio</th><th>Ocurrió</th><th>Prioridad</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for i in pag.items %}
+    <tr><td>{{ i.id }}</td><td><a href="{{ url_for('incidencias.detalle', id=i.id) }}">{{ i.titulo }}</a></td><td>{{ Incidencia.TIPOS[i.tipo] }}</td>
+      <td>{% if i.servicio %}<a href="{{ url_for('servicios.detalle', id=i.servicio.id) }}">{{ i.servicio.codigo }}</a>{% else %}—{% endif %}</td>
+      <td>{{ i.fecha_ocurrencia|fecha_hora }}</td><td>{{ estado(i.prioridad, Incidencia.PRIORIDADES) }}</td><td>{{ estado(i.estado, Incidencia.ESTADOS) }}</td></tr>
+  {% else %}{{ vacio(columnas=7) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'incidencias.listado') }}
+{% endblock %}

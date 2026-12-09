@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}Registrar cobro{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('servicios.detalle', id=servicio.id) }}">{{ servicio.codigo }}</a></li>
+<li class="breadcrumb-item active">Registrar cobro</li>{% endblock %}
+{% block content %}
+{{ encabezado('Registrar cobro · ' ~ servicio.codigo, servicio.cliente.nombre ~ ' · saldo pendiente ' ~ (saldo|dinero), 'cash') }}
+<form method="post" novalidate class="card" style="max-width: 720px">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.fecha, 'col-md-4') }}{{ campo(form.monto, 'col-md-4') }}{{ campo(form.metodo, 'col-md-4') }}
+      {{ campo(form.referencia, 'col-md-6') }}{{ campo(form.notas, 'col-md-6') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Registrar cobro</button>
+    <a href="{{ url_for('servicios.detalle', id=servicio.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

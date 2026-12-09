@@ -1,0 +1,56 @@
+{# Panel de adjuntos. Requiere entidad_tipo y entidad_id en el contexto. #}
+{% from '_macros.html' import csrf %}
+{% if puede('archivos.ver') %}
+{% set adjuntos = archivos_de(entidad_tipo, entidad_id) %}
+<div class="card" id="adjuntos">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-paperclip"></i> Evidencias y documentos ({{ adjuntos|length }})</span>
+    {% if puede('archivos.subir') %}
+    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#subir-{{ entidad_tipo }}"><i class="bi bi-upload"></i> Adjuntar</button>
+    {% endif %}
+  </div>
+  {% if puede('archivos.subir') %}
+  <div class="collapse" id="subir-{{ entidad_tipo }}">
+    <form method="post" action="{{ url_for('archivos.subir') }}" enctype="multipart/form-data" class="card-body border-bottom row g-2">
+      {{ csrf() }}
+      <input type="hidden" name="entidad_tipo" value="{{ entidad_tipo }}">
+      <input type="hidden" name="entidad_id" value="{{ entidad_id }}">
+      <div class="col-md-6"><label class="form-label small">Archivo (JPG, PNG, WEBP o PDF; máx. 10 MB)</label>
+        <input type="file" name="archivo" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf" required></div>
+      <div class="col-md-6"><label class="form-label small">Categoría</label>
+        <select name="categoria" class="form-select" required>
+          {% for c in CATEGORIAS_POR_ENTIDAD[entidad_tipo] %}<option value="{{ c }}">{{ Archivo.CATEGORIAS[c] }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-8"><label class="form-label small">Descripción</label>
+        <input type="text" name="descripcion" maxlength="255" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label small">Legibilidad</label>
+        <select name="es_legible" class="form-select"><option value="1">Legible</option><option value="0">Ilegible / parcial</option></select></div>
+      <div class="col-12"><button class="btn btn-success btn-sm"><i class="bi bi-upload"></i> Subir</button></div>
+    </form>
+  </div>
+  {% endif %}
+  <ul class="list-group list-group-flush">
+    {% for a in adjuntos %}
+    <li class="list-group-item d-flex gap-3 align-items-center">
+      {% if a.es_imagen %}<a href="{{ url_for('archivos.ver', id=a.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('archivos.ver', id=a.id) }}" class="rv-miniatura" alt="{{ a.nombre_original }}" loading="lazy"></a>
+      {% else %}<i class="bi bi-file-earmark-pdf fs-2 text-danger"></i>{% endif %}
+      <div class="flex-grow-1 small">
+        <a href="{{ url_for('archivos.ver', id=a.id) }}" target="_blank" rel="noopener">{{ a.nombre_original }}</a>
+        {% if not a.es_legible %}<span class="badge text-bg-warning">Ilegible</span>{% endif %}
+        <div class="text-muted">{{ Archivo.CATEGORIAS[a.categoria] }} · {{ (a.tamano / 1024)|round(1) }} KB · {{ a.subido_en|fecha_hora }} · {{ a.subido_por.nombre if a.subido_por else 'sistema' }}</div>
+        {% if a.descripcion %}<div>{{ a.descripcion }}</div>{% endif %}
+      </div>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('archivos.ver', id=a.id, descargar=1) }}" title="Descargar"><i class="bi bi-download"></i></a>
+      {% if puede('archivos.eliminar') %}
+      <form method="post" action="{{ url_for('archivos.eliminar', id=a.id) }}" class="d-flex gap-1" data-confirmar="¿Eliminar este archivo?">
+        {{ csrf() }}<input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo" required minlength="5" style="width:9rem">
+        <button class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></button>
+      </form>
+      {% endif %}
+    </li>
+    {% else %}
+    <li class="list-group-item text-muted small">Sin archivos adjuntos.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}Nueva incidencia{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('incidencias.listado') }}">Incidencias</a></li>
+<li class="breadcrumb-item active">Nueva</li>{% endblock %}
+{% block content %}
+{{ encabezado('Registrar incidencia', 'Si se asocia a un servicio, hereda su vehículo y conductor.', 'exclamation-octagon') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.servicio_id, 'col-md-6') }}{{ campo(form.vehiculo_id, 'col-md-3') }}{{ campo(form.conductor_id, 'col-md-3') }}
+      {{ campo(form.tipo, 'col-md-4') }}{{ campo(form.prioridad, 'col-md-4') }}{{ campo(form.fecha_ocurrencia, 'col-md-4') }}
+      {{ campo(form.titulo, 'col-12') }}{{ campo(form.descripcion, 'col-12', rows=4) }}
+      {{ campo(form.marcar_servicio, 'col-12') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Registrar</button>
+    <a href="{{ url_for('incidencias.listado') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

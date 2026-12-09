@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}Registrar gasto{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('finanzas.inicio') }}">Cobros y gastos</a></li>
+<li class="breadcrumb-item active">Registrar gasto</li>{% endblock %}
+{% block content %}
+{{ encabezado('Registrar gasto operativo', 'Los gastos de mantenimiento se generan automáticamente al completar un mantenimiento.', 'receipt') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.fecha, 'col-md-3') }}{{ campo(form.categoria, 'col-md-3') }}{{ campo(form.monto, 'col-md-3') }}{{ campo(form.comprobante, 'col-md-3') }}
+      {{ campo(form.descripcion, 'col-12') }}
+      {{ campo(form.servicio_id, 'col-md-4') }}{{ campo(form.vehiculo_id, 'col-md-4') }}{{ campo(form.conductor_id, 'col-md-4') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Registrar gasto</button>
+    <a href="{{ url_for('finanzas.inicio') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

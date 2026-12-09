@@ -1,0 +1,784 @@
+# Diccionario de datos
+
+> **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `a7f3c2d91b40`. Si cambias un modelo,
+> regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
+
+Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
+es decir, el borrado se impide) · **U** único · **I** indexado · **NN** obligatorio.
+Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n) mediante
+`DecimalEscalado`; ver [DATA_INTEGRITY.md](DATA_INTEGRITY.md). Las fechas son hora local de El Salvador
+(ADR-0012). `uuid` y `version` se describen en [OFFLINE_DATA_MODEL.md](OFFLINE_DATA_MODEL.md).
+
+## Índice
+
+| Tabla | Dominio | Alcance | Sincronizable | Versionada | Columnas |
+|---|---|---|---|---|---|
+| [`configuracion`](#configuracion) | administracion | empresa | no | no | 3 |
+| [`departamentos`](#departamentos) | administracion | global | no | no | 3 |
+| [`municipios`](#municipios) | administracion | global | no | no | 4 |
+| [`archivos`](#archivos) | auditoria | empresa | sí | sí | 19 |
+| [`auditoria`](#auditoria) | auditoria | empresa | sí | no | 11 |
+| [`alertas`](#alertas) | automatizacion | empresa | no | no | 14 |
+| [`clientes`](#clientes) | clientes | empresa | sí | sí | 16 |
+| [`inventario_items`](#inventario_items) | inventario | empresa | sí | sí | 13 |
+| [`inventario_movimientos`](#inventario_movimientos) | inventario | sucursal | sí | no | 11 |
+| [`conductores`](#conductores) | logistica | empresa | sí | sí | 14 |
+| [`incidencias`](#incidencias) | logistica | empresa | sí | sí | 20 |
+| [`mantenimiento_repuestos`](#mantenimiento_repuestos) | logistica | heredada | sí | no | 7 |
+| [`mantenimientos`](#mantenimientos) | logistica | empresa | sí | sí | 23 |
+| [`niveles_fragilidad`](#niveles_fragilidad) | logistica | empresa | sí | sí | 6 |
+| [`servicio_eventos`](#servicio_eventos) | logistica | heredada | sí | no | 9 |
+| [`servicios`](#servicios) | logistica | sucursal | sí | sí | 31 |
+| [`tipos_servicio`](#tipos_servicio) | logistica | empresa | sí | sí | 5 |
+| [`tipos_vehiculo`](#tipos_vehiculo) | logistica | empresa | sí | sí | 7 |
+| [`ubicaciones`](#ubicaciones) | logistica | empresa | sí | sí | 13 |
+| [`vehiculos`](#vehiculos) | logistica | empresa | sí | sí | 22 |
+| [`unidades_medida`](#unidades_medida) | productos | global | sí | no | 8 |
+| [`roles`](#roles) | seguridad | empresa | sí | sí | 9 |
+| [`usuarios`](#usuarios) | seguridad | global | sí | sí | 15 |
+| [`claves_idempotencia`](#claves_idempotencia) | sincronizacion | empresa | no | no | 8 |
+| [`eventos_salida`](#eventos_salida) | sincronizacion | instalacion | no | no | 20 |
+| [`instalacion`](#instalacion) | sincronizacion | instalacion | no | no | 4 |
+| [`cobros`](#cobros) | tesoreria | sucursal | sí | sí | 13 |
+| [`gastos`](#gastos) | tesoreria | sucursal | sí | sí | 16 |
+
+---
+
+## configuracion
+
+**Modelo:** `Configuracion` · **Dominio:** administracion · **Alcance:** empresa  
+Parámetros generales clave/valor editables desde la interfaz.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `clave` | STRING(60) | PK |  |
+| `valor` | TEXT |  |  |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+---
+
+## departamentos
+
+**Modelo:** `Departamento` · **Dominio:** administracion · **Alcance:** global  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(100) | NN · U |  |
+| `activo` | BOOLEAN | NN | `True` |
+
+---
+
+## municipios
+
+**Modelo:** `Municipio` · **Dominio:** administracion · **Alcance:** global  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `departamento_id` | INTEGER | NN · I · FK → `departamentos.id` |  |
+| `nombre` | STRING(100) | NN |  |
+| `activo` | BOOLEAN | NN | `True` |
+
+**Únicos compuestos**
+
+- `uq_municipio_departamento`: (departamento_id, nombre)
+
+---
+
+## archivos
+
+**Modelo:** `Archivo` · **Dominio:** auditoria · **Alcance:** empresa  
+Evidencia o documento asociado a una entidad del sistema.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `entidad_tipo` | STRING(20) | NN |  |
+| `entidad_id` | INTEGER | NN |  |
+| `categoria` | STRING(30) | NN |  |
+| `descripcion` | STRING(255) |  |  |
+| `nombre_original` | STRING(255) | NN |  |
+| `ruta_relativa` | STRING(255) | NN · I |  |
+| `mime` | STRING(60) | NN |  |
+| `tamano` | INTEGER | NN |  |
+| `sha256` | STRING(64) | NN · I |  |
+| `es_legible` | BOOLEAN | NN | `True` |
+| `subido_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `subido_en` | DATETIME | NN | `ahora()` |
+| `eliminado` | BOOLEAN | NN · I | `False` |
+| `eliminado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `eliminado_en` | DATETIME |  |  |
+| `motivo_eliminacion` | STRING(255) |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+
+**Restricciones CHECK**
+
+- `ck_archivos_categoria_valido`: `categoria IN ('comprobante_firmado', 'documento_conductor', 'documento_mantenimiento', 'documento_transporte', 'documento_vehiculo', 'foto_carga', 'foto_entrega', 'foto_vehiculo', 'informe_incidencia', 'otro')`
+- `ck_archivos_entidad_tipo_valido`: `entidad_tipo IN ('cliente', 'conductor', 'incidencia', 'mantenimiento', 'servicio', 'vehiculo')`
+- `ck_archivos_tamano_positivo`: `tamano > 0`
+
+**Índices compuestos**
+
+- `ix_archivos_entidad`: (entidad_tipo, entidad_id)
+
+---
+
+## auditoria
+
+**Modelo:** `Auditoria` · **Dominio:** auditoria · **Alcance:** empresa  
+Registro inmutable de operaciones relevantes (solo inserción).
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `fecha` | DATETIME | NN · I | `ahora()` |
+| `usuario_id` | INTEGER | I · FK → `usuarios.id` ON DELETE SET NULL |  |
+| `usuario_nombre` | STRING(50) |  |  |
+| `accion` | STRING(40) | NN · I |  |
+| `entidad_tipo` | STRING(30) | I |  |
+| `entidad_id` | INTEGER |  |  |
+| `descripcion` | STRING(500) |  |  |
+| `detalle` | TEXT |  |  |
+| `ip` | STRING(45) |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+---
+
+## alertas
+
+**Modelo:** `Alerta` · **Dominio:** automatizacion · **Alcance:** empresa  
+Alerta interna. ``clave`` identifica la condición que la origina para no duplicarla mientras la condición persista.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `clave` | STRING(120) | NN · U |  |
+| `tipo` | STRING(40) | NN · I |  |
+| `prioridad` | STRING(10) | NN |  |
+| `titulo` | STRING(200) | NN |  |
+| `descripcion` | STRING(500) |  |  |
+| `entidad_tipo` | STRING(20) |  |  |
+| `entidad_id` | INTEGER |  |  |
+| `estado` | STRING(12) | NN · I | `'activa'` |
+| `creada_en` | DATETIME | NN | `ahora()` |
+| `actualizada_en` | DATETIME | NN | `ahora()` |
+| `resuelta_en` | DATETIME |  |  |
+| `resuelta_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `nota_resolucion` | STRING(255) |  |  |
+
+**Restricciones CHECK**
+
+- `ck_alertas_estado_valido`: `estado IN ('activa', 'descartada', 'resuelta')`
+- `ck_alertas_prioridad_valido`: `prioridad IN ('alta', 'baja', 'critica', 'media')`
+
+---
+
+## clientes
+
+**Modelo:** `Cliente` · **Dominio:** clientes · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `tipo` | STRING(12) | NN | `'particular'` |
+| `nombre` | STRING(150) | NN · I |  |
+| `documento` | STRING(30) | U |  |
+| `nrc` | STRING(30) |  |  |
+| `contacto_nombre` | STRING(120) |  |  |
+| `telefono` | STRING(30) |  |  |
+| `correo` | STRING(150) |  |  |
+| `direccion` | STRING(255) |  |  |
+| `municipio_id` | INTEGER | FK → `municipios.id` |  |
+| `notas` | TEXT |  |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_clientes_tipo_valido`: `tipo IN ('empresa', 'particular')`
+
+---
+
+## inventario_items
+
+**Modelo:** `InventarioItem` · **Dominio:** inventario · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `codigo` | STRING(30) | NN · U |  |
+| `descripcion` | STRING(200) | NN |  |
+| `categoria` | STRING(20) | NN | `'repuesto'` |
+| `unidad` | STRING(20) | NN | `'unidad'` |
+| `stock_actual` | Decimal(3) → BIGINT ×10^3 | NN | `0` |
+| `stock_minimo` | Decimal(3) → BIGINT ×10^3 | NN | `0` |
+| `costo_unitario` | Decimal(2) → BIGINT ×10^2 | NN | `0` |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_inventario_items_categoria_valido`: `categoria IN ('herramienta', 'insumo', 'llanta', 'lubricante', 'otro', 'repuesto')`
+- `ck_inventario_items_costo_no_negativo`: `costo_unitario >= 0`
+- `ck_inventario_items_minimo_no_negativo`: `stock_minimo >= 0`
+- `ck_inventario_items_stock_no_negativo`: `stock_actual >= 0`
+
+---
+
+## inventario_movimientos
+
+**Modelo:** `InventarioMovimiento` · **Dominio:** inventario · **Alcance:** sucursal  
+Kardex: solo inserción. La existencia del artículo es la suma de sus movimientos.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `item_id` | INTEGER | NN · I · FK → `inventario_items.id` |  |
+| `tipo` | STRING(10) | NN |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `stock_resultante` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `costo_unitario` | Decimal(2) → BIGINT ×10^2 |  |  |
+| `motivo` | STRING(255) | NN |  |
+| `mantenimiento_id` | INTEGER | FK → `mantenimientos.id` |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `fecha` | DATETIME | NN · I | `ahora()` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_inventario_movimientos_cantidad_no_cero`: `cantidad <> 0`
+- `ck_inventario_movimientos_entrada_positiva`: `tipo <> 'entrada' OR cantidad > 0`
+- `ck_inventario_movimientos_resultante_no_negativo`: `stock_resultante >= 0`
+- `ck_inventario_movimientos_salida_negativa`: `tipo <> 'salida' OR cantidad < 0`
+- `ck_inventario_movimientos_tipo_valido`: `tipo IN ('ajuste', 'entrada', 'salida')`
+
+---
+
+## conductores
+
+**Modelo:** `Conductor` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(120) | NN · I |  |
+| `documento` | STRING(20) | NN · U |  |
+| `telefono` | STRING(30) |  |  |
+| `correo` | STRING(120) |  |  |
+| `licencia_numero` | STRING(30) |  |  |
+| `licencia_categoria` | STRING(20) | NN |  |
+| `licencia_vencimiento` | DATE | NN |  |
+| `estado` | STRING(15) | NN · I | `'activo'` |
+| `notas` | STRING(255) |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_conductores_estado_valido`: `estado IN ('activo', 'inactivo', 'suspendido', 'vacaciones')`
+- `ck_conductores_licencia_categoria_valido`: `licencia_categoria IN ('Liviana', 'Motociclista', 'Particular', 'Pesada', 'Pesada T')`
+
+---
+
+## incidencias
+
+**Modelo:** `Incidencia` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `servicio_id` | INTEGER | I · FK → `servicios.id` |  |
+| `vehiculo_id` | INTEGER | I · FK → `vehiculos.id` |  |
+| `conductor_id` | INTEGER | I · FK → `conductores.id` |  |
+| `tipo` | STRING(20) | NN |  |
+| `prioridad` | STRING(10) | NN | `'media'` |
+| `titulo` | STRING(150) | NN |  |
+| `descripcion` | TEXT | NN |  |
+| `fecha_ocurrencia` | DATETIME | NN | `ahora()` |
+| `responsable_id` | INTEGER | FK → `usuarios.id` |  |
+| `acciones_correctivas` | TEXT |  |  |
+| `solucion` | TEXT |  |  |
+| `estado` | STRING(12) | NN · I | `'abierta'` |
+| `fecha_cierre` | DATETIME |  |  |
+| `cerrada_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `creado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_incidencias_estado_valido`: `estado IN ('abierta', 'cerrada', 'en_proceso', 'resuelta')`
+- `ck_incidencias_prioridad_valido`: `prioridad IN ('alta', 'baja', 'critica', 'media')`
+- `ck_incidencias_tipo_valido`: `tipo IN ('accidente', 'calidad', 'danio_carga', 'documentacion', 'entrega_fallida', 'mecanica', 'otro', 'retraso')`
+
+---
+
+## mantenimiento_repuestos
+
+**Modelo:** `MantenimientoRepuesto` · **Dominio:** logistica · **Alcance:** heredada (cabecera `mantenimientos`)  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `mantenimiento_id` | INTEGER | NN · I · FK → `mantenimientos.id` |  |
+| `item_id` | INTEGER | NN · FK → `inventario_items.id` |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `costo_unitario` | Decimal(2) → BIGINT ×10^2 | NN | `0` |
+| `movimiento_id` | INTEGER | FK → `inventario_movimientos.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_mantenimiento_repuestos_cantidad_positiva`: `cantidad > 0`
+- `ck_mantenimiento_repuestos_costo_no_negativo`: `costo_unitario >= 0`
+
+---
+
+## mantenimientos
+
+**Modelo:** `Mantenimiento` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `vehiculo_id` | INTEGER | NN · I · FK → `vehiculos.id` |  |
+| `tipo` | STRING(12) | NN |  |
+| `estado` | STRING(12) | NN · I | `'programado'` |
+| `descripcion` | TEXT | NN |  |
+| `fecha_programada` | DATE | NN |  |
+| `fecha_inicio` | DATETIME |  |  |
+| `fecha_realizada` | DATETIME |  |  |
+| `km_registro` | INTEGER |  |  |
+| `taller` | STRING(120) |  |  |
+| `responsable` | STRING(120) |  |  |
+| `costo_mano_obra` | Decimal(2) → BIGINT ×10^2 | NN | `0` |
+| `observaciones` | TEXT |  |  |
+| `proximo_fecha` | DATE |  |  |
+| `proximo_km` | INTEGER |  |  |
+| `bloquea_vehiculo` | BOOLEAN | NN | `True` |
+| `liberado_en` | DATETIME |  |  |
+| `liberado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `creado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_mantenimientos_costo_no_negativo`: `costo_mano_obra >= 0`
+- `ck_mantenimientos_estado_valido`: `estado IN ('cancelado', 'completado', 'en_proceso', 'programado')`
+- `ck_mantenimientos_km_no_negativo`: `km_registro IS NULL OR km_registro >= 0`
+- `ck_mantenimientos_tipo_valido`: `tipo IN ('correctivo', 'inspeccion', 'preventivo')`
+
+---
+
+## niveles_fragilidad
+
+**Modelo:** `NivelFragilidad` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(30) | NN · U |  |
+| `descripcion` | TEXT |  |  |
+| `orden` | INTEGER | NN | `0` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+
+---
+
+## servicio_eventos
+
+**Modelo:** `ServicioEvento` · **Dominio:** logistica · **Alcance:** heredada (cabecera `servicios`)  
+Historial cronológico del servicio: estados, ediciones, asignaciones y eventos de seguimiento (salida, llegada, entrega, observaciones).
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `servicio_id` | INTEGER | NN · I · FK → `servicios.id` |  |
+| `fecha` | DATETIME | NN · I | `ahora()` |
+| `tipo` | STRING(20) | NN |  |
+| `estado_anterior` | STRING(20) |  |  |
+| `estado_nuevo` | STRING(20) |  |  |
+| `descripcion` | TEXT |  |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_servicio_eventos_tipo_valido`: `tipo IN ('asignacion', 'creacion', 'edicion', 'entrega', 'estado', 'incidencia', 'llegada', 'observacion', 'reapertura', 'reprogramacion', 'salida')`
+
+---
+
+## servicios
+
+**Modelo:** `Servicio` · **Dominio:** logistica · **Alcance:** sucursal  
+Servicio logístico (tabla central).
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `codigo` | STRING(20) | NN · U |  |
+| `cliente_id` | INTEGER | NN · I · FK → `clientes.id` |  |
+| `tipo_servicio_id` | INTEGER | NN · FK → `tipos_servicio.id` |  |
+| `fragilidad_id` | INTEGER | FK → `niveles_fragilidad.id` |  |
+| `origen_id` | INTEGER | NN · FK → `ubicaciones.id` |  |
+| `destino_id` | INTEGER | NN · FK → `ubicaciones.id` |  |
+| `descripcion_carga` | TEXT | NN |  |
+| `peso_kg` | Decimal(3) → BIGINT ×10^3 |  |  |
+| `volumen_m3` | Decimal(3) → BIGINT ×10^3 |  |  |
+| `unidades` | INTEGER |  |  |
+| `precio_acordado` | Decimal(2) → BIGINT ×10^2 | NN | `0` |
+| `moneda` | STRING(3) | NN | `'USD'` |
+| `prioridad` | STRING(10) | NN | `'normal'` |
+| `observaciones` | TEXT |  |  |
+| `fecha_programada_inicio` | DATETIME |  |  |
+| `fecha_programada_fin` | DATETIME |  |  |
+| `fecha_inicio` | DATETIME |  |  |
+| `fecha_fin` | DATETIME |  |  |
+| `vehiculo_id` | INTEGER | I · FK → `vehiculos.id` |  |
+| `conductor_id` | INTEGER | I · FK → `conductores.id` |  |
+| `asignado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `asignado_en` | DATETIME |  |  |
+| `estado` | STRING(20) | NN · I | `'pendiente'` |
+| `receptor_nombre` | STRING(120) |  |  |
+| `receptor_documento` | STRING(30) |  |  |
+| `creado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_servicios_estado_valido`: `estado IN ('asignado', 'cancelado', 'con_incidencia', 'en_transito', 'entregado', 'pendiente', 'programado', 'suspendido')`
+- `ck_servicios_origen_distinto_destino`: `origen_id <> destino_id`
+- `ck_servicios_peso_positivo`: `peso_kg IS NULL OR peso_kg > 0`
+- `ck_servicios_precio_no_negativo`: `precio_acordado >= 0`
+- `ck_servicios_prioridad_valido`: `prioridad IN ('alta', 'baja', 'normal', 'urgente')`
+- `ck_servicios_unidades_positivas`: `unidades IS NULL OR unidades > 0`
+- `ck_servicios_volumen_positivo`: `volumen_m3 IS NULL OR volumen_m3 > 0`
+
+**Índices compuestos**
+
+- `ix_servicios_programacion`: (fecha_programada_inicio, fecha_programada_fin)
+
+---
+
+## tipos_servicio
+
+**Modelo:** `TipoServicio` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(40) | NN · U |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+
+---
+
+## tipos_vehiculo
+
+**Modelo:** `TipoVehiculo` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(40) | NN · U |  |
+| `descripcion` | STRING(150) |  |  |
+| `licencia_requerida` | STRING(20) |  |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+
+**Restricciones CHECK**
+
+- `ck_tipos_vehiculo_licencia_requerida_valido`: `licencia_requerida IS NULL OR licencia_requerida IN ('Liviana', 'Motociclista', 'Particular', 'Pesada', 'Pesada T')`
+
+---
+
+## ubicaciones
+
+**Modelo:** `Ubicacion` · **Dominio:** logistica · **Alcance:** empresa  
+Dirección concreta usada como origen o destino de servicios.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(120) | NN |  |
+| `municipio_id` | INTEGER | NN · I · FK → `municipios.id` |  |
+| `direccion` | STRING(255) | NN |  |
+| `referencia` | STRING(255) |  |  |
+| `tipo` | STRING(10) | NN | `'ambos'` |
+| `frecuente` | BOOLEAN | NN | `False` |
+| `cliente_id` | INTEGER | I · FK → `clientes.id` |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_ubicaciones_tipo_valido`: `tipo IN ('ambos', 'destino', 'origen')`
+
+---
+
+## vehiculos
+
+**Modelo:** `Vehiculo` · **Dominio:** logistica · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `codigo_unidad` | STRING(20) | NN · U |  |
+| `placa` | STRING(15) | NN · U |  |
+| `vin` | STRING(17) | U |  |
+| `tipo_id` | INTEGER | NN · I · FK → `tipos_vehiculo.id` |  |
+| `marca` | STRING(40) |  |  |
+| `modelo` | STRING(40) |  |  |
+| `anio` | INTEGER |  |  |
+| `capacidad_kg` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `volumen_m3` | Decimal(3) → BIGINT ×10^3 |  |  |
+| `estado` | STRING(20) | NN · I | `'disponible'` |
+| `km_actual` | INTEGER | NN | `0` |
+| `aseguradora` | STRING(80) |  |  |
+| `poliza_numero` | STRING(40) |  |  |
+| `fecha_venc_seguro` | DATE |  |  |
+| `fecha_venc_circulacion` | DATE |  |  |
+| `observaciones` | TEXT |  |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_vehiculos_capacidad_positiva`: `capacidad_kg > 0`
+- `ck_vehiculos_estado_valido`: `estado IN ('disponible', 'en_mantenimiento', 'en_servicio', 'fuera_de_servicio')`
+- `ck_vehiculos_km_no_negativo`: `km_actual >= 0`
+- `ck_vehiculos_volumen_positivo`: `volumen_m3 IS NULL OR volumen_m3 > 0`
+
+---
+
+## unidades_medida
+
+**Modelo:** `UnidadMedida` · **Dominio:** productos · **Alcance:** global  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `codigo` | STRING(10) | NN · U |  |
+| `nombre` | STRING(40) | NN |  |
+| `magnitud` | STRING(12) | NN · I |  |
+| `factor_base` | Decimal(9) → BIGINT ×10^9 | NN |  |
+| `exacta` | BOOLEAN | NN | `True` |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_unidades_medida_factor_positivo`: `factor_base > 0`
+- `ck_unidades_medida_magnitud_valido`: `magnitud IN ('conteo', 'longitud', 'masa', 'superficie', 'volumen')`
+
+---
+
+## roles
+
+**Modelo:** `Rol` · **Dominio:** seguridad · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(50) | NN · U |  |
+| `descripcion` | STRING(200) |  |  |
+| `permisos_json` | TEXT | NN | `'[]'` |
+| `es_sistema` | BOOLEAN | NN | `False` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+---
+
+## usuarios
+
+**Modelo:** `Usuario` · **Dominio:** seguridad · **Alcance:** global  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `username` | STRING(50) | NN · U |  |
+| `nombre` | STRING(120) | NN |  |
+| `email` | STRING(120) |  |  |
+| `password_hash` | STRING(255) | NN |  |
+| `rol_id` | INTEGER | NN · FK → `roles.id` |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `debe_cambiar_password` | BOOLEAN | NN | `False` |
+| `intentos_fallidos` | INTEGER | NN | `0` |
+| `bloqueado_hasta` | DATETIME |  |  |
+| `ultimo_acceso` | DATETIME |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_usuarios_intentos_no_negativos`: `intentos_fallidos >= 0`
+
+---
+
+## claves_idempotencia
+
+**Modelo:** `ClaveIdempotencia` · **Dominio:** sincronizacion · **Alcance:** empresa  
+Registro de operaciones ya ejecutadas para impedir duplicados por reintento.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `clave` | STRING(64) | NN |  |
+| `operacion` | STRING(60) | NN |  |
+| `entidad_tipo` | STRING(40) |  |  |
+| `entidad_uuid` | STRING(36) |  |  |
+| `empresa_id` | INTEGER |  |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` ON DELETE SET NULL |  |
+| `creado_en` | DATETIME | NN | `ahora()` |
+
+**Únicos compuestos**
+
+- `uq_claves_idempotencia_operacion_clave`: (operacion, clave)
+
+---
+
+## eventos_salida
+
+**Modelo:** `EventoSalida` · **Dominio:** sincronizacion · **Alcance:** instalacion  
+Bandeja de salida (outbox). Se escribe en la misma transacción que la operación.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `tipo` | STRING(60) | NN |  |
+| `version_contrato` | INTEGER | NN | `1` |
+| `entidad_tipo` | STRING(40) | NN |  |
+| `entidad_uuid` | STRING(36) | NN |  |
+| `entidad_version` | INTEGER |  |  |
+| `carga` | TEXT | NN |  |
+| `instalacion_uuid` | STRING(36) | NN |  |
+| `empresa_id` | INTEGER | I |  |
+| `sucursal_id` | INTEGER |  |  |
+| `origen` | STRING(20) | NN |  |
+| `usuario_nombre` | STRING(50) |  |  |
+| `ocurrido_en` | DATETIME | NN | `ahora()` |
+| `estado` | STRING(12) | NN | `'pendiente'` |
+| `intentos` | INTEGER | NN | `0` |
+| `proximo_intento` | DATETIME |  |  |
+| `ultimo_error` | TEXT |  |  |
+| `enviado_en` | DATETIME |  |  |
+| `confirmado_en` | DATETIME |  |  |
+
+**Restricciones CHECK**
+
+- `ck_eventos_salida_contrato_valido`: `version_contrato >= 1`
+- `ck_eventos_salida_estado_valido`: `estado IN ('confirmado', 'enviando', 'error', 'pendiente', 'rechazado')`
+- `ck_eventos_salida_intentos_no_negativos`: `intentos >= 0`
+
+**Índices compuestos**
+
+- `ix_eventos_salida_entidad`: (entidad_tipo, entidad_uuid)
+- `ix_eventos_salida_pendientes`: (estado, proximo_intento)
+
+---
+
+## instalacion
+
+**Modelo:** `Instalacion` · **Dominio:** sincronizacion · **Alcance:** instalacion  
+Identidad de esta instalación (una sola fila). Origen de todos sus eventos.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK | `1` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `nombre` | STRING(120) |  |  |
+| `creada_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_instalacion_fila_unica`: `id = 1`
+
+---
+
+## cobros
+
+**Modelo:** `Cobro` · **Dominio:** tesoreria · **Alcance:** sucursal  
+Pago efectivamente recibido de un cliente por un servicio.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `servicio_id` | INTEGER | NN · I · FK → `servicios.id` |  |
+| `fecha` | DATE | NN · I |  |
+| `monto` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `metodo` | STRING(15) | NN |  |
+| `referencia` | STRING(80) |  |  |
+| `notas` | STRING(255) |  |  |
+| `anulado` | BOOLEAN | NN | `False` |
+| `motivo_anulacion` | STRING(255) |  |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+
+**Restricciones CHECK**
+
+- `ck_cobros_metodo_valido`: `metodo IN ('cheque', 'efectivo', 'otro', 'tarjeta', 'transferencia')`
+- `ck_cobros_monto_positivo`: `monto > 0`
+
+---
+
+## gastos
+
+**Modelo:** `Gasto` · **Dominio:** tesoreria · **Alcance:** sucursal  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `fecha` | DATE | NN · I |  |
+| `categoria` | STRING(15) | NN |  |
+| `descripcion` | STRING(255) | NN |  |
+| `monto` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `servicio_id` | INTEGER | I · FK → `servicios.id` |  |
+| `vehiculo_id` | INTEGER | I · FK → `vehiculos.id` |  |
+| `conductor_id` | INTEGER | FK → `conductores.id` |  |
+| `mantenimiento_id` | INTEGER | U · FK → `mantenimientos.id` |  |
+| `comprobante` | STRING(80) |  |  |
+| `anulado` | BOOLEAN | NN | `False` |
+| `motivo_anulacion` | STRING(255) |  |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+
+**Restricciones CHECK**
+
+- `ck_gastos_categoria_valido`: `categoria IN ('combustible', 'mantenimiento', 'otro', 'peaje', 'viaticos')`
+- `ck_gastos_monto_positivo`: `monto > 0`

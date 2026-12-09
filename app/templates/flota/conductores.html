@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado %}
+{% block title %}Conductores{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Conductores</li>{% endblock %}
+{% block content %}
+{% call encabezado('Conductores', None, 'person-badge') %}
+  {% if puede('conductores.editar') %}<a href="{{ url_for('flota.conductor_nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo conductor</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-6"><label class="form-label small">Buscar</label><input type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Nombre o número de licencia"></div>
+  <div class="col-md-4"><label class="form-label small">Estado</label><select name="estado" class="form-select">
+    <option value="vigentes">Vigentes (excluye bajas)</option>
+    {% for k, v in Conductor.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado') == k }}>{{ v }}</option>{% endfor %}
+    <option value="todos" {{ 'selected' if request.args.get('estado') == 'todos' }}>Todos</option></select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Nombre</th>{% if puede('conductores.datos_personales') %}<th>DUI</th><th>Teléfono</th>{% endif %}<th>Licencia</th><th>Vencimiento</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for c in pag.items %}
+    <tr><td><a href="{{ url_for('flota.conductor_detalle', id=c.id) }}">{{ c.nombre }}</a></td>
+      {% if puede('conductores.datos_personales') %}<td>{{ c.documento }}</td><td>{{ c.telefono or '—' }}</td>{% endif %}
+      <td>{{ c.licencia_categoria }}</td>
+      <td class="{{ 'text-danger fw-semibold' if c.licencia_vencimiento < hoy }}">{{ c.licencia_vencimiento|fecha }}</td>
+      <td>{{ estado(c.estado, Conductor.ESTADOS) }}</td></tr>
+  {% else %}{{ vacio(columnas=6) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'flota.conductores') }}
+{% endblock %}

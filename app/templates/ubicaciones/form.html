@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ 'Editar ubicación' if ubicacion else 'Nueva ubicación' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ubicaciones.listado') }}">Ubicaciones</a></li>
+<li class="breadcrumb-item active">{{ ubicacion.nombre if ubicacion else 'Nueva' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar ubicación' if ubicacion else 'Nueva ubicación', None, 'geo-alt') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.nombre, 'col-md-6') }}
+      {{ campo(form.municipio_id, 'col-md-6') }}
+      {{ campo(form.direccion, 'col-12') }}
+      {{ campo(form.referencia, 'col-md-8') }}
+      {{ campo(form.tipo, 'col-md-4') }}
+      {{ campo(form.cliente_id, 'col-md-6') }}
+      {{ campo(form.frecuente, 'col-md-3') }}
+      {{ campo(form.activo, 'col-md-3') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('ubicaciones.detalle', id=ubicacion.id) if ubicacion else url_for('ubicaciones.listado') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

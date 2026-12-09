@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ 'Editar ' ~ servicio.codigo if servicio else 'Nuevo servicio' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('servicios.listado') }}">Servicios</a></li>
+<li class="breadcrumb-item active">{{ servicio.codigo if servicio else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar servicio ' ~ servicio.codigo if servicio else 'Nuevo servicio', 'Si no indicas fechas, el servicio queda pendiente de programar.', 'truck') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <h2 class="h6 text-muted">Cliente y tipo</h2>
+    <div class="row g-3 mb-3">
+      {{ campo(form.cliente_id, 'col-md-6') }}{{ campo(form.tipo_servicio_id, 'col-md-3') }}{{ campo(form.prioridad, 'col-md-3') }}
+    </div>
+    <h2 class="h6 text-muted">Ruta</h2>
+    <div class="row g-3 mb-3">
+      {{ campo(form.origen_id, 'col-md-6') }}{{ campo(form.destino_id, 'col-md-6') }}
+      <div class="col-12 small">¿No aparece la ubicación? {% if puede('ubicaciones.editar') %}<a href="{{ url_for('ubicaciones.nueva') }}" target="_blank" rel="noopener">Regístrala aquí</a> y recarga la página.{% else %}Pide a un usuario autorizado que la registre.{% endif %}</div>
+    </div>
+    <h2 class="h6 text-muted">Carga</h2>
+    <div class="row g-3 mb-3">
+      {{ campo(form.descripcion_carga, 'col-12', rows=2) }}
+      {{ campo(form.peso_kg, 'col-md-3') }}{{ campo(form.volumen_m3, 'col-md-3') }}{{ campo(form.unidades, 'col-md-3') }}{{ campo(form.fragilidad_id, 'col-md-3') }}
+    </div>
+    <h2 class="h6 text-muted">Programación y precio</h2>
+    <div class="row g-3">
+      {{ campo(form.fecha_programada_inicio, 'col-md-4') }}{{ campo(form.fecha_programada_fin, 'col-md-4') }}{{ campo(form.precio_acordado, 'col-md-4') }}
+      {{ campo(form.observaciones, 'col-12', rows=2) }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('servicios.detalle', id=servicio.id) if servicio else url_for('servicios.listado') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

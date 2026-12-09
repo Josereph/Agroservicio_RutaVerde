@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} · {{ empresa_nombre }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated %}
+{% set ep = request.endpoint or '' %}
+{% macro enlace(endpoint, icono, texto, prefijo=None, permiso=None) -%}
+  {% if permiso is none or puede(permiso) %}
+  <li><a class="nav-link {{ 'active' if ep.startswith(prefijo or endpoint) }}" href="{{ url_for(endpoint) }}">
+      <i class="bi bi-{{ icono }}"></i><span>{{ texto }}</span></a></li>
+  {% endif %}
+{%- endmacro %}
+<div class="rv-layout">
+  <aside class="rv-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="rvSidebar" aria-label="Menú principal">
+    <div class="rv-brand">
+      <i class="bi bi-flower1"></i>
+      <div><strong>{{ empresa_nombre }}</strong><small>Sistema de gestión</small></div>
+      <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas"
+              data-bs-target="#rvSidebar" aria-label="Cerrar"></button>
+    </div>
+    <nav class="rv-nav">
+      {% for seccion in MENU_PRINCIPAL %}
+      {% set visibles = menu_visible(seccion) %}
+      {% if visibles %}
+      {% if seccion.titulo %}<p class="rv-nav-titulo">{{ seccion.titulo }}</p>{% endif %}
+      <ul>
+        {% for e in visibles %}{{ enlace(e.endpoint, e.icono, e.texto, e.prefijo) }}{% endfor %}
+      </ul>
+      {% endif %}
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <div class="rv-main">
+    <header class="rv-topbar">
+      <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas"
+              data-bs-target="#rvSidebar" aria-controls="rvSidebar" aria-label="Abrir menú">
+        <i class="bi bi-list"></i>
+      </button>
+      <nav aria-label="breadcrumb" class="d-none d-md-block">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{{ url_for('panel.inicio') }}">Inicio</a></li>
+          {% block breadcrumbs %}{% endblock %}
+        </ol>
+      </nav>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        {% if puede('alertas.ver') %}
+        <a href="{{ url_for('alertas.listado') }}" class="btn btn-light btn-sm position-relative" title="Alertas activas">
+          <i class="bi bi-bell"></i>
+          {% if alertas_activas %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ alertas_activas }}</span>{% endif %}
+        </a>
+        {% endif %}
+        <div class="dropdown">
+          <button class="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle"></i> {{ current_user.nombre }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">{{ current_user.username }} · {{ current_user.rol.nombre }}</span></li>
+            <li><a class="dropdown-item" href="{{ url_for('auth.cambiar_password') }}"><i class="bi bi-key"></i> Cambiar contraseña</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="rv-content">
+      {% include '_mensajes.html' %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+<main class="rv-publico">
+  {% include '_mensajes.html' %}
+  {% block publico %}{% endblock %}
+</main>
+{% endif %}
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

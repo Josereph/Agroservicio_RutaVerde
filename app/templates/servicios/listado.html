@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado %}
+{% block title %}Servicios{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Servicios</li>{% endblock %}
+{% block content %}
+{% call encabezado('Servicios logísticos', 'Entregas y retiros programados', 'truck') %}
+  {% if puede('reportes.exportar') %}<a href="{{ url_for('servicios.exportar', **request.args) }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv"></i> Exportar CSV</a>{% endif %}
+  {% if puede('servicios.editar') %}<a href="{{ url_for('servicios.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo servicio</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-lg-3"><label class="form-label small" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Código, cliente o carga"></div>
+  <div class="col-lg-2"><label class="form-label small" for="f-estado">Estado</label><select id="f-estado" name="estado" class="form-select"><option value="">Todos</option>
+    {% for k, v in [('abiertos','Abiertos'),('atrasado','Atrasados'),('sin_asignar','Sin asignar')] + Servicio.ESTADOS.items()|list %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-lg-2"><label class="form-label small" for="f-cliente">Cliente</label><select id="f-cliente" name="cliente_id" class="form-select"><option value="">Todos</option>
+    {% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if request.args.get('cliente_id', type=int) == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-lg-1"><label class="form-label small" for="f-desde">Desde</label><input id="f-desde" type="date" name="desde" value="{{ request.args.get('desde','') }}" class="form-control"></div>
+  <div class="col-lg-1"><label class="form-label small" for="f-hasta">Hasta</label><input id="f-hasta" type="date" name="hasta" value="{{ request.args.get('hasta','') }}" class="form-control"></div>
+  <div class="col-lg-1"><label class="form-label small" for="f-orden">Orden</label><select id="f-orden" name="orden" class="form-select">
+    {% for k, v in [('reciente','Recientes'),('programacion','Programación'),('codigo','Código'),('precio','Precio')] %}<option value="{{ k }}" {{ 'selected' if request.args.get('orden') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-lg-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Código</th><th>Cliente</th><th>Origen → destino</th><th>Programado</th><th>Recursos</th><th class="text-end">Precio</th><th>Prioridad</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for s in pag.items %}
+    <tr><td><a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a>{% if s.atrasado %} <span class="badge text-bg-danger">Atrasado</span>{% endif %}</td>
+      <td>{{ s.cliente.nombre }}</td>
+      <td class="small">{{ s.origen.nombre }} <i class="bi bi-arrow-right"></i> {{ s.destino.nombre }}</td>
+      <td class="small">{{ s.fecha_programada_inicio|fecha_hora }}</td>
+      <td class="small">{% if s.vehiculo %}{{ s.vehiculo.placa }} · {{ s.conductor.nombre if s.conductor else '—' }}{% else %}<span class="text-muted">Sin asignar</span>{% endif %}</td>
+      <td class="text-end">{{ s.precio_acordado|dinero }}</td>
+      <td>{{ estado(s.prioridad, Servicio.PRIORIDADES) }}</td>
+      <td>{{ estado(s.estado, Servicio.ESTADOS) }}</td></tr>
+  {% else %}{{ vacio(columnas=8) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'servicios.listado') }}
+{% endblock %}

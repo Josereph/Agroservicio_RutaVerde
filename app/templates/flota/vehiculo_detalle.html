@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado, csrf %}
+{% block title %}{{ vehiculo.placa }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('flota.vehiculos') }}">Vehículos</a></li>
+<li class="breadcrumb-item active">{{ vehiculo.placa }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(vehiculo.etiqueta, vehiculo.tipo.nombre ~ ' · ' ~ vehiculo.ESTADOS[vehiculo.estado] ~ ('' if vehiculo.activo else ' · De baja'), 'truck-front') %}
+  {% if puede('mantenimiento.editar') %}<a href="{{ url_for('mantenimiento.nuevo', vehiculo_id=vehiculo.id) }}" class="btn btn-outline-secondary"><i class="bi bi-wrench"></i> Programar mantenimiento</a>{% endif %}
+  {% if puede('vehiculos.editar') %}<a href="{{ url_for('flota.vehiculo_editar', id=vehiculo.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+{% endcall %}
+{% if vehiculo.estado == 'en_mantenimiento' and puede('mantenimiento.liberar') %}
+<form method="post" action="{{ url_for('flota.vehiculo_liberar', id=vehiculo.id) }}" class="alert alert-warning d-flex gap-2 align-items-center flex-wrap" data-confirmar="¿Liberar el vehículo y marcarlo disponible?">
+  {{ csrf() }}<i class="bi bi-exclamation-triangle"></i> <span>El vehículo está en mantenimiento y requiere liberación autorizada.</span>
+  <input type="text" name="nota" class="form-control form-control-sm w-auto" placeholder="Nota de liberación">
+  <button class="btn btn-sm btn-warning">Liberar vehículo</button>
+</form>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body"><dl class="rv-dl mb-0">
+      <dt>Marca / modelo / año</dt><dd>{{ [vehiculo.marca, vehiculo.modelo, vehiculo.anio]|select|join(' ') or '—' }}</dd>
+      <dt>VIN</dt><dd>{{ vehiculo.vin or '—' }}</dd>
+      <dt>Capacidad</dt><dd>{{ vehiculo.capacidad_kg|numero }} kg{% if vehiculo.volumen_m3 %} · {{ vehiculo.volumen_m3|numero(2) }} m³{% endif %}</dd>
+      <dt>Kilometraje</dt><dd>{{ vehiculo.km_actual|numero }} km</dd>
+      <dt>Licencia requerida</dt><dd>{{ vehiculo.tipo.licencia_requerida or 'No definida' }}</dd>
+      <dt>Seguro</dt><dd>{{ vehiculo.aseguradora or '—' }} {{ vehiculo.poliza_numero or '' }}<br>
+        <small class="{{ 'text-danger fw-semibold' if vehiculo.fecha_venc_seguro and vehiculo.fecha_venc_seguro < hoy else 'text-muted' }}">Vence: {{ vehiculo.fecha_venc_seguro|fecha }}</small></dd>
+      <dt>Tarjeta de circulación</dt><dd class="{{ 'text-danger fw-semibold' if vehiculo.fecha_venc_circulacion and vehiculo.fecha_venc_circulacion < hoy }}">Vence: {{ vehiculo.fecha_venc_circulacion|fecha }}</dd>
+      {% if proximo %}<dt>Próximo mantenimiento</dt><dd>{{ proximo.proximo_fecha|fecha if proximo.proximo_fecha }}{% if proximo.proximo_km %} · {{ proximo.proximo_km|numero }} km{% endif %}</dd>{% endif %}
+      {% if vehiculo.observaciones %}<dt>Observaciones</dt><dd>{{ vehiculo.observaciones }}</dd>{% endif %}
+    </dl></div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Servicios recientes</div>
+      <div class="table-responsive"><table class="table table-sm table-hover">
+        <thead><tr><th>Código</th><th>Cliente</th><th>Programado</th><th>Conductor</th><th>Estado</th></tr></thead>
+        <tbody>{% for s in servicios %}
+          <tr><td><a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a></td><td>{{ s.cliente.nombre }}</td>
+            <td>{{ s.fecha_programada_inicio|fecha_hora }}</td><td>{{ s.conductor.nombre if s.conductor else '—' }}</td><td>{{ estado(s.estado, Servicio.ESTADOS) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-muted text-center py-3">Sin servicios.</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+    <div class="card mb-3"><div class="card-header">Mantenimientos</div>
+      <div class="table-responsive"><table class="table table-sm table-hover">
+        <thead><tr><th>#</th><th>Tipo</th><th>Programado</th><th>Descripción</th><th>Estado</th></tr></thead>
+        <tbody>{% for m in mantenimientos %}
+          <tr><td><a href="{{ url_for('mantenimiento.detalle', id=m.id) }}">{{ m.id }}</a></td><td>{{ Mantenimiento.TIPOS[m.tipo] }}</td>
+            <td>{{ m.fecha_programada|fecha }}</td><td>{{ m.descripcion|truncate(60) }}</td><td>{{ estado(m.estado, Mantenimiento.ESTADOS) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-muted text-center py-3">Sin mantenimientos.</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+    {% with entidad_tipo='vehiculo', entidad_id=vehiculo.id %}{% include 'archivos/_panel.html' %}{% endwith %}
+  </div>
+</div>
+{% endblock %}

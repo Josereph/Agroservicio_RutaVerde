@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo %}
+{% block title %}Instalación inicial{% endblock %}
+{% block publico %}
+<div class="card rv-auth-card" style="max-width: 560px">
+  <div class="card-body p-4">
+    <div class="text-center mb-3">
+      <i class="bi bi-gear-wide-connected rv-auth-logo"></i>
+      <h1 class="h4 mt-2">Instalación inicial</h1>
+      <p class="text-muted small mb-0">Registra la empresa y el usuario administrador. Esta pantalla solo está disponible
+        mientras no exista ningún usuario.</p>
+    </div>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        {{ campo(form.empresa_nombre, 'col-12') }}
+        {{ campo(form.nombre, 'col-12') }}
+        {{ campo(form.username, 'col-12', autocomplete='username') }}
+        {{ campo(form.password, 'col-md-6', ayuda='Mínimo 8 caracteres, con letras y números.', autocomplete='new-password') }}
+        {{ campo(form.confirmar, 'col-md-6', autocomplete='new-password') }}
+        <div class="col-12 d-grid"><button class="btn btn-success" type="submit"><i class="bi bi-check2-circle"></i> Completar instalación</button></div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

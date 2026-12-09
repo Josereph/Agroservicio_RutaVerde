@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Evidencias y documentos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Evidencias</li>{% endblock %}
+{% block content %}
+{{ encabezado('Evidencias y documentos', 'Los archivos se adjuntan desde la ficha de cada servicio, vehículo, conductor, incidencia o mantenimiento', 'paperclip') }}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small">Buscar</label><input type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Nombre o descripción"></div>
+  <div class="col-md-3"><label class="form-label small">Registro</label><select name="entidad" class="form-select"><option value="">Todos</option>
+    {% for k, v in Archivo.ENTIDADES.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('entidad') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label small">Categoría</label><select name="categoria" class="form-select"><option value="">Todas</option>
+    {% for k, v in Archivo.CATEGORIAS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('categoria') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Archivo</th><th>Categoría</th><th>Asociado a</th><th>Subido</th><th>Usuario</th></tr></thead>
+  <tbody>
+  {% for a in pag.items %}
+    <tr><td><a href="{{ url_for('archivos.ver', id=a.id) }}" target="_blank" rel="noopener">{{ a.nombre_original }}</a>{% if not a.es_legible %} <span class="badge text-bg-warning">Ilegible</span>{% endif %}</td>
+      <td>{{ Archivo.CATEGORIAS[a.categoria] }}</td>
+      <td><a href="{{ url_entidad(a.entidad_tipo, a.entidad_id) }}">{{ Archivo.ENTIDADES[a.entidad_tipo] }} #{{ a.entidad_id }}</a></td>
+      <td>{{ a.subido_en|fecha_hora }}</td><td>{{ a.subido_por.nombre if a.subido_por else '—' }}</td></tr>
+  {% else %}{{ vacio(columnas=5) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'archivos.listado') }}
+{% endblock %}

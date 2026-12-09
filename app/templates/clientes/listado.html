@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Clientes{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Clientes</li>{% endblock %}
+{% block content %}
+{% call encabezado('Clientes', 'Personas naturales y empresas atendidas', 'people') %}
+  {% if puede('clientes.editar') %}<a href="{{ url_for('clientes.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo cliente</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-5"><label class="form-label small">Buscar</label>
+    <input type="search" name="q" value="{{ request.args.get('q', '') }}" class="form-control" placeholder="Nombre, documento, teléfono o correo"></div>
+  <div class="col-md-3"><label class="form-label small">Tipo</label>
+    <select name="tipo" class="form-select"><option value="">Todos</option>
+      {% for k, v in Cliente.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('tipo') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">Estado</label>
+    <select name="estado" class="form-select">
+      {% for k, v in [('activos','Activos'),('inactivos','Inactivos'),('todos','Todos')] %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado', 'activos') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Nombre</th><th>Tipo</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for c in pag.items %}
+        <tr>
+          <td><a href="{{ url_for('clientes.detalle', id=c.id) }}">{{ c.nombre }}</a></td>
+          <td>{{ Cliente.TIPOS[c.tipo] }}</td>
+          <td>{{ c.documento or '—' }}</td>
+          <td>{{ c.telefono or '—' }}</td>
+          <td>{{ c.correo or '—' }}</td>
+          <td>{% if c.activo %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+        </tr>
+      {% else %}{{ vacio(columnas=6) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ paginacion(pag, 'clientes.listado') }}
+{% endblock %}

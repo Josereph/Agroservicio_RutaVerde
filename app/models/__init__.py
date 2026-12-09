@@ -1,0 +1,19 @@
+# app/models/__init__.py
+from app.models.catalogo import UnidadMedida
+from app.models.clientes import Cliente
+from app.models.configuracion import Configuracion
+from app.models.flota import LICENCIAS, Conductor, TipoVehiculo, Vehiculo
+from app.models.operacion import (Archivo, Incidencia, InventarioItem, InventarioMovimiento,
+                                  Mantenimiento, MantenimientoRepuesto)
+from app.models.servicios import NivelFragilidad, Servicio, ServicioEvento, TipoServicio
+from app.models.sincronizacion import ClaveIdempotencia, EventoSalida, Instalacion
+from app.models.sistema import Alerta, Auditoria, Cobro, Gasto
+from app.models.ubicaciones import Departamento, Municipio, Ubicacion
+from app.models.usuarios import Rol, Usuario
+
+__all__ = [
+    'Alerta', 'Archivo', 'Auditoria', 'ClaveIdempotencia', 'Cliente', 'Cobro', 'Conductor', 'Configuracion',
+    'Departamento', 'EventoSalida', 'Gasto', 'Incidencia', 'Instalacion', 'InventarioItem', 'InventarioMovimiento',
+    'LICENCIAS', 'Mantenimiento', 'MantenimientoRepuesto', 'Municipio', 'NivelFragilidad', 'Rol', 'Servicio',
+    'ServicioEvento', 'TipoServicio', 'TipoVehiculo', 'Ubicacion', 'UnidadMedida', 'Usuario', 'Vehiculo',
+]

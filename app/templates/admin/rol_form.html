@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}{{ rol.nombre if rol else 'Nuevo rol' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios') }}">Usuarios y roles</a></li>
+<li class="breadcrumb-item active">{{ rol.nombre if rol else 'Nuevo rol' }}</li>{% endblock %}
+{% block content %}
+{% set es_admin = rol and rol.nombre == 'Administrador' %}
+{{ encabezado('Rol: ' ~ rol.nombre if rol else 'Nuevo rol', 'El rol Administrador siempre tiene todos los permisos y no se modifica.' if es_admin else None, 'shield-lock') }}
+<form method="post" class="card">
+  {{ csrf() }}
+  <div class="card-body">
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label" for="r-n">Nombre</label><input id="r-n" name="nombre" class="form-control" required maxlength="50" value="{{ rol.nombre if rol else '' }}" {{ 'disabled' if es_admin }}></div>
+      <div class="col-md-8"><label class="form-label" for="r-d">Descripción</label><input id="r-d" name="descripcion" class="form-control" maxlength="200" value="{{ rol.descripcion or '' if rol else '' }}" {{ 'disabled' if es_admin }}></div>
+    </div>
+    <div class="row g-3">
+      {% set actuales = rol.permisos if rol else [] %}
+      {% for grupo, permisos in grupos.items() %}
+      <div class="col-md-6 col-xl-4"><fieldset class="border rounded p-2 h-100"><legend class="fs-6 text-capitalize float-none w-auto px-1 mb-1">{{ grupo }}</legend>
+        {% for clave, descripcion in permisos %}
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="permisos" value="{{ clave }}" id="p-{{ clave }}" {{ 'checked' if clave in actuales }} {{ 'disabled' if es_admin }}>
+          <label class="form-check-label small" for="p-{{ clave }}">{{ descripcion }} <code class="text-muted">{{ clave }}</code></label></div>
+        {% endfor %}
+      </fieldset></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% if not es_admin %}
+  <div class="card-footer bg-white d-flex gap-2"><button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar rol</button>
+    <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">Cancelar</a></div>
+  {% endif %}
+</form>
+{% endblock %}

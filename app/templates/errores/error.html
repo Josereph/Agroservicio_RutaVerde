@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Error {{ codigo }}{% endblock %}
+{% macro cuerpo() %}
+<div class="rv-error text-center">
+  <i class="bi bi-{{ 'shield-lock' if codigo == 403 else 'signpost-split' if codigo == 404 else 'exclamation-triangle' }}"></i>
+  <h1>Error {{ codigo }}</h1>
+  <p class="lead text-muted">{{ mensaje }}</p>
+  <a href="{{ url_for('panel.inicio') }}" class="btn btn-success"><i class="bi bi-house"></i> Volver al inicio</a>
+</div>
+{% endmacro %}
+{% block content %}{{ cuerpo() }}{% endblock %}
+{% block publico %}{{ cuerpo() }}{% endblock %}

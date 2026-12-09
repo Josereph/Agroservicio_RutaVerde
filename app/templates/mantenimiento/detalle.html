@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado, campo, boton_post %}
+{% block title %}Mantenimiento #{{ m.id }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('mantenimiento.listado') }}">Mantenimiento</a></li>
+<li class="breadcrumb-item active">#{{ m.id }}</li>{% endblock %}
+{% block content %}
+{% call encabezado('Mantenimiento #' ~ m.id, Mantenimiento.TIPOS[m.tipo] ~ ' · ' ~ m.vehiculo.etiqueta, 'wrench-adjustable') %}
+  {{ estado(m.estado, Mantenimiento.ESTADOS) }}
+  {% if puede('mantenimiento.editar') and m.estado == 'programado' %}{{ boton_post(url_for('mantenimiento.iniciar', id=m.id), 'Iniciar', 'btn-primary', 'play-fill', '¿Iniciar el mantenimiento? Si bloquea el vehículo, quedará fuera de operación.') }}{% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body"><dl class="rv-dl mb-0 row">
+      <div class="col-md-6"><dt>Vehículo</dt><dd><a href="{{ url_for('flota.vehiculo_detalle', id=m.vehiculo.id) }}">{{ m.vehiculo.etiqueta }}</a> ({{ m.vehiculo.ESTADOS[m.vehiculo.estado] }})</dd>
+        <dt>Programado</dt><dd>{{ m.fecha_programada|fecha }}</dd>
+        <dt>Inicio / fin</dt><dd>{{ m.fecha_inicio|fecha_hora }} — {{ m.fecha_realizada|fecha_hora }}</dd>
+        <dt>Bloquea vehículo</dt><dd>{{ 'Sí' if m.bloquea_vehiculo else 'No' }}{% if m.liberado_en %} · liberado {{ m.liberado_en|fecha_hora }} por {{ m.liberado_por.nombre if m.liberado_por else '—' }}{% endif %}</dd></div>
+      <div class="col-md-6"><dt>Taller / responsable</dt><dd>{{ m.taller or '—' }} · {{ m.responsable or '—' }}</dd>
+        <dt>Kilometraje registrado</dt><dd>{{ m.km_registro|numero if m.km_registro else '—' }}</dd>
+        <dt>Próximo</dt><dd>{{ m.proximo_fecha|fecha if m.proximo_fecha else '—' }}{% if m.proximo_km %} · {{ m.proximo_km|numero }} km{% endif %}</dd>
+        <dt>Costo</dt><dd>Mano de obra {{ m.costo_mano_obra|dinero }} + repuestos {{ m.costo_repuestos|dinero }} = <strong>{{ m.costo_total|dinero }}</strong></dd></div>
+      <div class="col-12"><dt>Trabajo</dt><dd>{{ m.descripcion }}</dd>{% if m.observaciones %}<dt>Observaciones</dt><dd style="white-space:pre-line">{{ m.observaciones }}</dd>{% endif %}</div>
+    </dl></div></div>
+    <div class="card mb-3"><div class="card-header">Repuestos consumidos</div>
+      <div class="table-responsive"><table class="table table-sm">
+        <thead><tr><th>Artículo</th><th class="text-end">Cantidad</th><th class="text-end">Costo unitario</th><th class="text-end">Subtotal</th></tr></thead>
+        <tbody>{% for r in m.repuestos %}<tr><td>{{ r.item.codigo }} · {{ r.item.descripcion }}</td><td class="text-end">{{ r.cantidad|numero(3) }} {{ r.item.unidad }}</td><td class="text-end">{{ r.costo_unitario|dinero }}</td><td class="text-end">{{ (r.cantidad * r.costo_unitario)|dinero }}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-muted text-center py-3">Sin repuestos.</td></tr>{% endfor %}</tbody></table></div>
+      {% if puede('mantenimiento.editar') and puede('inventario.editar') and m.estado in ['programado', 'en_proceso'] %}
+      <form method="post" action="{{ url_for('mantenimiento.repuesto', id=m.id) }}" class="card-body border-top row g-2 align-items-end">
+        {{ form_repuesto.hidden_tag() }}{{ campo(form_repuesto.item_id, 'col-md-8') }}{{ campo(form_repuesto.cantidad, 'col-md-2') }}
+        <div class="col-md-2 d-grid"><button class="btn btn-sm btn-outline-primary">Agregar</button></div>
+      </form>
+      {% endif %}
+    </div>
+    {% with entidad_tipo='mantenimiento', entidad_id=m.id %}{% include 'archivos/_panel.html' %}{% endwith %}
+  </div>
+  <div class="col-lg-5">
+    {% if puede('mantenimiento.editar') and m.estado in ['programado', 'en_proceso'] %}
+    <div class="card mb-3"><div class="card-header">Completar mantenimiento</div>
+      <form method="post" action="{{ url_for('mantenimiento.completar', id=m.id) }}" class="card-body row g-2" data-confirmar="¿Completar el mantenimiento? Se registrará el gasto correspondiente.">
+        {{ form_completar.hidden_tag() }}
+        {{ campo(form_completar.km_registro, 'col-md-6') }}{{ campo(form_completar.costo_mano_obra, 'col-md-6') }}
+        {{ campo(form_completar.proximo_fecha, 'col-md-6') }}{{ campo(form_completar.proximo_km, 'col-md-6') }}
+        {{ campo(form_completar.observaciones, 'col-12', rows=2) }}
+        <div class="col-12"><button class="btn btn-sm btn-success">Completar</button></div>
+      </form>
+    </div>
+    <div class="card"><div class="card-header">Cancelar</div>
+      <form method="post" action="{{ url_for('mantenimiento.cancelar', id=m.id) }}" class="card-body row g-2" data-confirmar="¿Cancelar el mantenimiento?">
+        {{ form_cancelar.hidden_tag() }}{{ campo(form_cancelar.motivo, 'col-12') }}
+        <div class="col-12"><button class="btn btn-sm btn-outline-danger">Cancelar mantenimiento</button></div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

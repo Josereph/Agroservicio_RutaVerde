@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado, boton_post %}
+{% block title %}{{ cliente.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('clientes.listado') }}">Clientes</a></li>
+<li class="breadcrumb-item active">{{ cliente.nombre }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(cliente.nombre, cliente.TIPOS[cliente.tipo] ~ ('' if cliente.activo else ' · Inactivo'), 'person-vcard') %}
+  {% if puede('servicios.editar') and cliente.activo %}<a href="{{ url_for('servicios.nuevo', cliente_id=cliente.id) }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo servicio</a>{% endif %}
+  {% if puede('clientes.editar') %}
+    <a href="{{ url_for('clientes.editar', id=cliente.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>
+    {{ boton_post(url_for('clientes.eliminar', id=cliente.id), 'Eliminar', icono='trash', confirmar='¿Eliminar este cliente? Si tiene historial solo se desactivará.') }}
+  {% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">Datos generales</div>
+      <div class="card-body"><dl class="rv-dl mb-0">
+        <dt>Documento</dt><dd>{{ cliente.documento or '—' }}</dd>
+        <dt>NRC</dt><dd>{{ cliente.nrc or '—' }}</dd>
+        <dt>Contacto</dt><dd>{{ cliente.contacto_nombre or '—' }}</dd>
+        <dt>Teléfono</dt><dd>{{ cliente.telefono or '—' }}</dd>
+        <dt>Correo</dt><dd>{{ cliente.correo or '—' }}</dd>
+        <dt>Dirección</dt><dd>{{ cliente.direccion or '—' }}{% if cliente.municipio %}<br><small class="text-muted">{{ cliente.municipio.nombre_completo }}</small>{% endif %}</dd>
+        {% if cliente.notas %}<dt>Notas</dt><dd class="text-pre">{{ cliente.notas }}</dd>{% endif %}
+        <dt>Registrado</dt><dd>{{ cliente.creado_en|fecha_hora }}</dd>
+      </dl></div>
+    </div>
+    {% if puede('finanzas.ver') %}
+    <div class="card rv-kpi mb-3"><div class="rv-kpi-label">Saldo pendiente de cobro</div><div class="rv-kpi-valor {{ 'text-danger' if saldo > 0 }}">{{ saldo|dinero }}</div></div>
+    {% endif %}
+    <div class="card"><div class="card-header">Ubicaciones registradas</div>
+      <ul class="list-group list-group-flush">
+        {% for u in cliente.ubicaciones %}<li class="list-group-item"><a href="{{ url_for('ubicaciones.detalle', id=u.id) }}">{{ u.nombre }}</a><div class="small text-muted">{{ u.direccion }}, {{ u.municipio.nombre_completo }}</div></li>
+        {% else %}<li class="list-group-item text-muted">Sin ubicaciones propias.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Historial de servicios (últimos 50)</div>
+      <div class="table-responsive"><table class="table table-sm table-hover">
+        <thead><tr><th>Código</th><th>Programado</th><th>Destino</th><th class="text-end">Precio</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for s in servicios %}
+          <tr><td><a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a></td>
+            <td>{{ s.fecha_programada_inicio|fecha_hora }}</td><td>{{ s.destino.nombre }}</td>
+            <td class="text-end">{{ s.precio_acordado|dinero }}</td><td>{{ estado(s.estado, Servicio.ESTADOS) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-muted text-center py-3">Sin servicios registrados.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+    {% with entidad_tipo='cliente', entidad_id=cliente.id %}{% include 'archivos/_panel.html' %}{% endwith %}
+  </div>
+</div>
+{% endblock %}

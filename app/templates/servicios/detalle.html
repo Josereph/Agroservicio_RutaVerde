@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, estado, campo %}
+{% block title %}Servicio {{ s.codigo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('servicios.listado') }}">Servicios</a></li>
+<li class="breadcrumb-item active">{{ s.codigo }}</li>{% endblock %}
+{% block content %}
+{% call encabezado('Servicio ' ~ s.codigo, s.cliente.nombre ~ ' · ' ~ s.tipo_servicio.nombre, 'truck') %}
+  {{ estado(s.estado, Servicio.ESTADOS) }} {{ estado(s.prioridad, Servicio.PRIORIDADES) }}
+  {% if s.atrasado %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
+  {% if puede('servicios.editar') and s.estado not in Servicio.ESTADOS_FINALES %}<a href="{{ url_for('servicios.editar', id=s.id) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+  {% if puede('incidencias.editar') %}<a href="{{ url_for('incidencias.nueva', servicio_id=s.id) }}" class="btn btn-outline-danger btn-sm"><i class="bi bi-exclamation-octagon"></i> Registrar incidencia</a>{% endif %}
+{% endcall %}
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card mb-3"><div class="card-header">Datos del servicio</div>
+      <div class="card-body"><div class="row"><dl class="rv-dl col-md-6 mb-0">
+        <dt>Cliente</dt><dd><a href="{{ url_for('clientes.detalle', id=s.cliente.id) }}">{{ s.cliente.nombre }}</a></dd>
+        <dt>Origen</dt><dd>{{ s.origen.nombre }}<br><small class="text-muted">{{ s.origen.direccion }}, {{ s.origen.municipio.nombre_completo }}</small></dd>
+        <dt>Destino</dt><dd>{{ s.destino.nombre }}<br><small class="text-muted">{{ s.destino.direccion }}, {{ s.destino.municipio.nombre_completo }}</small></dd>
+        <dt>Carga</dt><dd>{{ s.descripcion_carga }}</dd>
+      </dl><dl class="rv-dl col-md-6 mb-0">
+        <dt>Peso / volumen / bultos</dt><dd>{{ s.peso_kg|numero(1) if s.peso_kg else '—' }} kg · {{ s.volumen_m3|numero(2) if s.volumen_m3 else '—' }} m³ · {{ s.unidades or '—' }}</dd>
+        <dt>Fragilidad</dt><dd>{{ s.fragilidad.nombre if s.fragilidad else '—' }}</dd>
+        <dt>Programación</dt><dd>{{ s.fecha_programada_inicio|fecha_hora }} — {{ s.fecha_programada_fin|fecha_hora }}</dd>
+        <dt>Ejecución real</dt><dd>{{ s.fecha_inicio|fecha_hora }} — {{ s.fecha_fin|fecha_hora }}</dd>
+        {% if s.receptor_nombre %}<dt>Recibido por</dt><dd>{{ s.receptor_nombre }} {{ s.receptor_documento or '' }}</dd>{% endif %}
+        {% if s.observaciones %}<dt>Observaciones</dt><dd>{{ s.observaciones }}</dd>{% endif %}
+        <dt>Registrado</dt><dd>{{ s.creado_en|fecha_hora }} por {{ s.creado_por.nombre if s.creado_por else '—' }}</dd>
+      </dl></div></div>
+    </div>
+
+    <div class="card mb-3"><div class="card-header">Historial</div>
+      <div class="card-body"><ul class="rv-timeline">
+        {% for e in eventos %}
+        <li><strong>{{ ServicioEvento.TIPOS.get(e.tipo, e.tipo) }}</strong>
+          {% if e.estado_nuevo %}<span class="small">{{ Servicio.ESTADOS.get(e.estado_anterior, '—') if e.estado_anterior else '' }}{% if e.estado_anterior %} → {% endif %}{{ Servicio.ESTADOS.get(e.estado_nuevo) }}</span>{% endif %}
+          {% if e.descripcion %}<div>{{ e.descripcion }}</div>{% endif %}
+          <small>{{ e.fecha|fecha_hora }} · {{ e.usuario.nombre if e.usuario else 'sistema' }}</small></li>
+        {% endfor %}
+      </ul></div>
+    </div>
+
+    {% if incidencias %}
+    <div class="card mb-3"><div class="card-header">Incidencias</div>
+      <ul class="list-group list-group-flush">{% for i in incidencias %}
+        <li class="list-group-item"><a href="{{ url_for('incidencias.detalle', id=i.id) }}">#{{ i.id }} {{ i.titulo }}</a> {{ estado(i.estado, Incidencia.ESTADOS) }} <small class="text-muted">{{ Incidencia.TIPOS[i.tipo] }} · {{ i.fecha_ocurrencia|fecha_hora }}</small></li>
+      {% endfor %}</ul></div>
+    {% endif %}
+
+    {% with entidad_tipo='servicio', entidad_id=s.id %}{% include 'archivos/_panel.html' %}{% endwith %}
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-3"><div class="card-header">Recursos asignados</div>
+      <div class="card-body">
+        <p class="mb-1"><i class="bi bi-truck-front"></i> {% if s.vehiculo %}<a href="{{ url_for('flota.vehiculo_detalle', id=s.vehiculo.id) }}">{{ s.vehiculo.etiqueta }}</a>{% else %}<span class="text-muted">Sin vehículo</span>{% endif %}</p>
+        <p><i class="bi bi-person-badge"></i> {% if s.conductor %}<a href="{{ url_for('flota.conductor_detalle', id=s.conductor.id) }}">{{ s.conductor.nombre }}</a>{% else %}<span class="text-muted">Sin conductor</span>{% endif %}</p>
+        {% if puede('servicios.asignar') and s.estado in ['pendiente', 'programado', 'asignado'] %}
+        <form method="post" action="{{ url_for('servicios.asignar', id=s.id) }}" class="row g-2">
+          {{ form_asignacion.hidden_tag() }}
+          {{ campo(form_asignacion.vehiculo_id, 'col-12') }}{{ campo(form_asignacion.conductor_id, 'col-12') }}
+          <div class="col-12"><button class="btn btn-sm btn-success">{{ 'Reasignar' if s.vehiculo else 'Asignar' }}</button></div>
+          <div class="col-12 form-text">Se validan disponibilidad, capacidad, licencia, horario y mantenimientos.</div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if puede('servicios.estado') and form_estado.nuevo.choices %}
+    <div class="card mb-3"><div class="card-header">Cambiar estado</div>
+      <form method="post" action="{{ url_for('servicios.cambiar_estado', id=s.id) }}" class="card-body row g-2" data-confirmar="¿Confirmas el cambio de estado?">
+        {{ form_estado.hidden_tag() }}
+        {{ campo(form_estado.nuevo, 'col-12') }}
+        {{ campo(form_estado.motivo, 'col-12', ayuda='Obligatorio para: ' ~ requieren_motivo ~ '.') }}
+        {% if 'entregado' in form_estado.nuevo.choices|map('first') %}
+          {{ campo(form_estado.receptor_nombre, 'col-md-7', ayuda='Obligatorio al marcar como entregado.') }}{{ campo(form_estado.receptor_documento, 'col-md-5') }}
+        {% endif %}
+        <div class="col-12"><button class="btn btn-sm btn-primary">Aplicar</button></div>
+      </form>
+    </div>
+    <div class="card mb-3"><div class="card-header">Registrar seguimiento</div>
+      <form method="post" action="{{ url_for('servicios.seguimiento', id=s.id) }}" class="card-body row g-2">
+        {{ form_seguimiento.hidden_tag() }}
+        {{ campo(form_seguimiento.tipo, 'col-12') }}{{ campo(form_seguimiento.descripcion, 'col-12', rows=2) }}{{ campo(form_seguimiento.fecha, 'col-12') }}
+        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Registrar</button></div>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if puede('servicios.reabrir') and s.estado in Servicio.ESTADOS_FINALES %}
+    <div class="card mb-3 border-warning"><div class="card-header">Reabrir servicio</div>
+      <form method="post" action="{{ url_for('servicios.reabrir', id=s.id) }}" class="card-body row g-2" data-confirmar="¿Reabrir este servicio? Quedará registrado en auditoría.">
+        {{ form_reabrir.hidden_tag() }}{{ campo(form_reabrir.motivo, 'col-12', rows=2) }}
+        <div class="col-12"><button class="btn btn-sm btn-warning">Reabrir</button></div>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if puede('finanzas.ver') %}
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between"><span>Cobro</span>{{ estado(estado_cobro, ESTADOS_COBRO) }}</div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between"><span>Precio acordado</span><strong>{{ s.precio_acordado|dinero }}</strong></div>
+        <div class="d-flex justify-content-between"><span>Cobrado</span><span>{{ cobrado|dinero }}</span></div>
+        <div class="d-flex justify-content-between"><span>Saldo</span><strong class="{{ 'text-danger' if saldo > 0 }}">{{ saldo|dinero }}</strong></div>
+        {% if puede('finanzas.editar') and saldo > 0 %}<a href="{{ url_for('finanzas.cobro_nuevo', servicio_id=s.id) }}" class="btn btn-sm btn-success mt-2"><i class="bi bi-cash"></i> Registrar cobro</a>{% endif %}
+        <a href="{{ url_for('finanzas.inicio', servicio_id=s.id) }}" class="btn btn-sm btn-outline-secondary mt-2">Ver movimientos</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

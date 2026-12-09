@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Auditoría{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Auditoría</li>{% endblock %}
+{% block content %}
+{{ encabezado('Registro de auditoría', 'Registro de solo inserción: no se puede editar ni borrar desde la aplicación', 'journal-text') }}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-3"><label class="form-label small" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Descripción o usuario"></div>
+  <div class="col-md-2"><label class="form-label small" for="f-a">Acción</label><select id="f-a" name="accion" class="form-select"><option value="">Todas</option>
+    {% for a in acciones %}<option {{ 'selected' if request.args.get('accion') == a }}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small" for="f-e">Registro</label><select id="f-e" name="entidad" class="form-select"><option value="">Todos</option>
+    {% for e in entidades %}<option {{ 'selected' if request.args.get('entidad') == e }}>{{ e }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small" for="f-d">Desde</label><input id="f-d" type="date" name="desde" value="{{ request.args.get('desde','') }}" class="form-control"></div>
+  <div class="col-md-2"><label class="form-label small" for="f-h">Hasta</label><input id="f-h" type="date" name="hasta" value="{{ request.args.get('hasta','') }}" class="form-control"></div>
+  <div class="col-md-1 d-grid"><button class="btn btn-outline-primary" title="Filtrar"><i class="bi bi-funnel"></i></button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover">
+  <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Registro</th><th>Descripción</th><th>IP</th></tr></thead>
+  <tbody>{% for r in pag.items %}
+    <tr><td class="text-nowrap small">{{ r.fecha|fecha_hora }}</td><td>{{ r.usuario_nombre }}</td><td><code>{{ r.accion }}</code></td>
+      <td class="small">{{ r.entidad_tipo or '—' }}{% if r.entidad_id %} #{{ r.entidad_id }}{% endif %}</td>
+      <td class="small">{{ r.descripcion }}{% if r.detalle %}<details><summary class="text-muted">Detalle</summary><pre class="small mb-0" style="white-space:pre-wrap">{{ r.detalle }}</pre></details>{% endif %}</td>
+      <td class="small text-muted">{{ r.ip or '' }}</td></tr>
+  {% else %}{{ vacio(columnas=6) }}{% endfor %}</tbody></table></div></div>
+{{ paginacion(pag, 'admin.auditoria') }}
+{% endblock %}

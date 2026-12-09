@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ 'Editar vehículo' if vehiculo else 'Nuevo vehículo' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('flota.vehiculos') }}">Vehículos</a></li>
+<li class="breadcrumb-item active">{{ vehiculo.placa if vehiculo else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar vehículo' if vehiculo else 'Nuevo vehículo', None, 'truck-front') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <h2 class="h6 text-muted">Identificación</h2>
+    <div class="row g-3 mb-3">
+      {{ campo(form.codigo_unidad, 'col-md-3') }}{{ campo(form.placa, 'col-md-3') }}{{ campo(form.vin, 'col-md-3') }}{{ campo(form.tipo_id, 'col-md-3') }}
+      {{ campo(form.marca, 'col-md-4') }}{{ campo(form.modelo, 'col-md-4') }}{{ campo(form.anio, 'col-md-4') }}
+    </div>
+    <h2 class="h6 text-muted">Capacidad y operación</h2>
+    <div class="row g-3 mb-3">
+      {{ campo(form.capacidad_kg, 'col-md-3') }}{{ campo(form.volumen_m3, 'col-md-3') }}{{ campo(form.km_actual, 'col-md-3') }}
+      {% if not vehiculo or estado_manual %}{{ campo(form.estado, 'col-md-3') }}
+      {% else %}<div class="col-md-3"><label class="form-label">Estado operativo</label><input class="form-control" value="{{ vehiculo.ESTADOS[vehiculo.estado] }}" disabled><div class="form-text">Gestionado por servicios o mantenimiento.</div></div>{% endif %}
+    </div>
+    <h2 class="h6 text-muted">Documentación</h2>
+    <div class="row g-3">
+      {{ campo(form.aseguradora, 'col-md-3') }}{{ campo(form.poliza_numero, 'col-md-3') }}
+      {{ campo(form.fecha_venc_seguro, 'col-md-3') }}{{ campo(form.fecha_venc_circulacion, 'col-md-3') }}
+      {{ campo(form.observaciones, 'col-12', rows=3) }}
+      {% if vehiculo %}{{ campo(form.activo, 'col-12') }}{% endif %}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('flota.vehiculo_detalle', id=vehiculo.id) if vehiculo else url_for('flota.vehiculos') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ 'Editar artículo' if item else 'Nuevo artículo' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('inventario.listado') }}">Inventario</a></li>
+<li class="breadcrumb-item active">{{ item.codigo if item else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar artículo' if item else 'Nuevo artículo', 'Las existencias no se editan aquí: se registran con entradas, salidas o ajustes.', 'box-seam') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.codigo, 'col-md-3') }}{{ campo(form.descripcion, 'col-md-9') }}
+      {{ campo(form.categoria, 'col-md-3') }}{{ campo(form.unidad, 'col-md-3') }}{{ campo(form.stock_minimo, 'col-md-3') }}{{ campo(form.costo_unitario, 'col-md-3') }}
+      {{ campo(form.activo, 'col-12') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('inventario.detalle', id=item.id) if item else url_for('inventario.listado') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,360 @@
+# Modelo entidad-relación
+
+Notación Mermaid `erDiagram`: `||--o{` uno (obligatorio) a muchos · `|o--o{` cero o uno (FK opcional) a muchos ·
+`|o--o|` cero o uno a cero o uno. La etiqueta es la columna FK del lado hijo.
+
+- **§1–2 (implementado):** corresponde exactamente a la revisión `a7f3c2d91b40`. La prueba
+  `test_diagrama_er_coincide_con_las_claves_foraneas` compara cada relación de esta sección con las FK reales
+  de los modelos: si se agrega, quita o cambia una FK sin actualizar el diagrama, la prueba falla.
+- **§3 (diseñado):** dominios futuros de [DATABASE_DESIGN.md](DATABASE_DESIGN.md) §5. No existen todavía.
+
+Columnas completas en [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+
+<!-- implementado:inicio -->
+
+## 1. Modelo implementado
+
+### 1.1 Logística: servicios, clientes y ubicaciones
+
+```mermaid
+erDiagram
+    clientes ||--o{ servicios : "cliente_id"
+    tipos_servicio ||--o{ servicios : "tipo_servicio_id"
+    niveles_fragilidad |o--o{ servicios : "fragilidad_id"
+    ubicaciones ||--o{ servicios : "origen_id"
+    ubicaciones ||--o{ servicios : "destino_id"
+    vehiculos |o--o{ servicios : "vehiculo_id"
+    conductores |o--o{ servicios : "conductor_id"
+    servicios ||--o{ servicio_eventos : "servicio_id"
+    clientes |o--o{ ubicaciones : "cliente_id"
+    municipios ||--o{ ubicaciones : "municipio_id"
+    municipios |o--o{ clientes : "municipio_id"
+    departamentos ||--o{ municipios : "departamento_id"
+    tipos_vehiculo ||--o{ vehiculos : "tipo_id"
+
+    servicios {
+        int id PK
+        string uuid UK
+        int version
+        string codigo UK
+        int cliente_id FK
+        int origen_id FK "distinto de destino_id (CHECK)"
+        int destino_id FK
+        int vehiculo_id FK
+        int conductor_id FK
+        decimal precio_acordado "Dinero >= 0"
+        decimal peso_kg "Cantidad > 0"
+        string estado "CHECK"
+    }
+    servicio_eventos {
+        int id PK
+        string uuid UK
+        int servicio_id FK
+        string tipo "CHECK"
+    }
+    clientes {
+        int id PK
+        string uuid UK
+        int version
+        string documento UK
+        string tipo "CHECK"
+    }
+    ubicaciones {
+        int id PK
+        string uuid UK
+        int version
+        string tipo "CHECK"
+    }
+    vehiculos {
+        int id PK
+        string uuid UK
+        int version
+        string placa UK
+        decimal capacidad_kg "> 0"
+        string estado "CHECK"
+    }
+    conductores {
+        int id PK
+        string uuid UK
+        int version
+        string estado "CHECK"
+    }
+```
+
+### 1.2 Operación: incidencias, mantenimiento, inventario de flota y caja operativa
+
+```mermaid
+erDiagram
+    servicios |o--o{ incidencias : "servicio_id"
+    vehiculos |o--o{ incidencias : "vehiculo_id"
+    conductores |o--o{ incidencias : "conductor_id"
+    vehiculos ||--o{ mantenimientos : "vehiculo_id"
+    mantenimientos ||--o{ mantenimiento_repuestos : "mantenimiento_id"
+    inventario_items ||--o{ mantenimiento_repuestos : "item_id"
+    inventario_movimientos |o--o{ mantenimiento_repuestos : "movimiento_id"
+    inventario_items ||--o{ inventario_movimientos : "item_id"
+    mantenimientos |o--o{ inventario_movimientos : "mantenimiento_id"
+    servicios ||--o{ cobros : "servicio_id"
+    servicios |o--o{ gastos : "servicio_id"
+    vehiculos |o--o{ gastos : "vehiculo_id"
+    conductores |o--o{ gastos : "conductor_id"
+    mantenimientos |o--o| gastos : "mantenimiento_id"
+
+    inventario_items {
+        int id PK
+        string uuid UK
+        int version
+        string codigo UK
+        decimal stock_actual "Cantidad >= 0, saldo derivado"
+        string unidad "texto; enlace a unidades_medida en Productos"
+    }
+    inventario_movimientos {
+        int id PK
+        string uuid UK
+        int item_id FK
+        string tipo "entrada > 0, salida < 0 (CHECK)"
+        decimal cantidad "<> 0"
+        decimal stock_resultante ">= 0"
+    }
+    mantenimientos {
+        int id PK
+        string uuid UK
+        int version
+        string estado "CHECK"
+    }
+    cobros {
+        int id PK
+        string uuid UK
+        int version
+        decimal monto "Dinero > 0"
+        string metodo "CHECK"
+    }
+    gastos {
+        int id PK
+        string uuid UK
+        int version
+        decimal monto "Dinero > 0"
+        int mantenimiento_id FK "UK: un gasto por mantenimiento"
+    }
+```
+
+`archivos` (evidencias) y `alertas` referencian cualquier entidad mediante `(entidad_tipo, entidad_id)` sin FK
+(polimórfico; `entidad_tipo` restringido por CHECK). Ver DATABASE_DESIGN H-8.
+
+### 1.3 Seguridad, autoría y fundamentos
+
+```mermaid
+erDiagram
+    roles ||--o{ usuarios : "rol_id"
+    usuarios |o--o{ auditoria : "usuario_id"
+    usuarios |o--o{ claves_idempotencia : "usuario_id"
+    usuarios |o--o{ alertas : "resuelta_por_id"
+    usuarios |o--o{ archivos : "subido_por_id"
+    usuarios |o--o{ archivos : "eliminado_por_id"
+    usuarios |o--o{ servicios : "creado_por_id"
+    usuarios |o--o{ servicios : "asignado_por_id"
+    usuarios |o--o{ servicio_eventos : "usuario_id"
+    usuarios |o--o{ incidencias : "creado_por_id"
+    usuarios |o--o{ incidencias : "responsable_id"
+    usuarios |o--o{ incidencias : "cerrada_por_id"
+    usuarios |o--o{ mantenimientos : "creado_por_id"
+    usuarios |o--o{ mantenimientos : "liberado_por_id"
+    usuarios |o--o{ inventario_movimientos : "usuario_id"
+    usuarios |o--o{ cobros : "usuario_id"
+    usuarios |o--o{ gastos : "usuario_id"
+
+    usuarios {
+        int id PK
+        string uuid UK
+        int version
+        string username UK
+        int intentos_fallidos ">= 0"
+    }
+    instalacion {
+        int id PK "siempre 1 (CHECK)"
+        string uuid UK
+    }
+    eventos_salida {
+        int id PK
+        string uuid UK "idempotencia en el receptor"
+        string tipo
+        string entidad_uuid
+        string estado "CHECK"
+        int intentos ">= 0"
+    }
+    claves_idempotencia {
+        int id PK
+        string operacion "UK con clave"
+        string clave
+        int usuario_id FK "ON DELETE SET NULL"
+    }
+    unidades_medida {
+        int id PK
+        string uuid UK
+        string codigo UK
+        string magnitud "CHECK"
+        decimal factor_base "Factor > 0"
+    }
+```
+
+`instalacion`, `eventos_salida` y `unidades_medida` no tienen FK: `eventos_salida` referencia la entidad por
+`entidad_uuid` (identidad global, no `id` local) y la instalación por `instalacion_uuid`; `configuracion`
+tampoco tiene relaciones.
+
+<!-- implementado:fin -->
+
+## 2. Cardinalidades clave (implementado)
+
+| Relación | Cardinalidad | Regla de borrado |
+|---|---|---|
+| cliente → servicios | 1 : 0..N | Impedido si tiene servicios (se desactiva) |
+| servicio → eventos / cobros | 1 : 0..N | Impedido; historial |
+| servicio → origen, destino | N : 1 (dos FK a `ubicaciones`) | Impedido |
+| vehículo → mantenimientos | 1 : 0..N | Impedido |
+| mantenimiento → gasto | 1 : 0..1 | Impedido |
+| artículo → movimientos | 1 : 0..N | Impedido; kardex inmutable |
+| usuario → registros que creó | 1 : 0..N | Impedido (se desactiva); `claves_idempotencia` usa SET NULL |
+
+## 3. Modelo diseñado (dominios futuros — no implementado)
+
+### 3.1 Estructura empresarial (Fase 3)
+
+```mermaid
+erDiagram
+    empresas ||--o{ sucursales : ""
+    sucursales ||--o{ puntos_venta : ""
+    sucursales ||--o{ bodegas : ""
+    empresas ||--o{ usuarios_empresas : ""
+    usuarios ||--o{ usuarios_empresas : ""
+    roles ||--o{ usuarios_empresas : ""
+    usuarios_empresas ||--o{ usuarios_sucursales : ""
+    sucursales ||--o{ usuarios_sucursales : ""
+    empresas ||--o{ roles : ""
+    empresas ||--o{ configuracion : "PK (empresa_id, clave)"
+    puntos_venta ||--o{ secuencias_documento : ""
+```
+
+### 3.2 Productos, inventario y compras
+
+```mermaid
+erDiagram
+    categorias_producto |o--o{ categorias_producto : "padre"
+    categorias_producto ||--o{ productos : ""
+    marcas |o--o{ productos : ""
+    tipos_producto_agricola ||--o{ productos : ""
+    unidades_medida ||--o{ productos : "unidad base"
+    productos ||--o{ presentaciones : ""
+    unidades_medida ||--o{ presentaciones : ""
+    presentaciones ||--o{ codigos_barra : ""
+    listas_precio ||--o{ precios : ""
+    presentaciones ||--o{ precios : ""
+    productos ||--o{ producto_ingredientes : ""
+    ingredientes_activos ||--o{ producto_ingredientes : ""
+    productos ||--o{ lotes : ""
+    productos ||--o{ movimientos_inventario : ""
+    lotes |o--o{ movimientos_inventario : ""
+    bodegas |o--o{ movimientos_inventario : "origen"
+    bodegas |o--o{ movimientos_inventario : "destino"
+    productos ||--o{ existencias : ""
+    lotes |o--o{ existencias : ""
+    bodegas ||--o{ existencias : ""
+    productos ||--o{ reservas : ""
+    bodegas ||--o{ conteos : ""
+    conteos ||--o{ conteo_lineas : ""
+    proveedores ||--o{ ordenes_compra : ""
+    ordenes_compra ||--o{ orden_compra_lineas : ""
+    ordenes_compra |o--o{ recepciones : ""
+    recepciones ||--o{ recepcion_lineas : ""
+    proveedores ||--o{ compras : ""
+    compras ||--o{ compra_lineas : ""
+    proveedores ||--o{ proveedor_productos : ""
+    productos ||--o{ proveedor_productos : ""
+
+    existencias {
+        int producto_id FK "UK (producto, lote, bodega)"
+        int lote_id FK
+        int bodega_id FK
+        decimal cantidad "Cantidad >= 0"
+    }
+    movimientos_inventario {
+        string uuid UK
+        string tipo
+        decimal cantidad "unidad base, > 0"
+        decimal costo_unitario "PrecioUnitario"
+        string documento_tipo
+        string documento_uuid
+    }
+```
+
+### 3.3 Ventas, caja y finanzas
+
+```mermaid
+erDiagram
+    clientes ||--o{ ventas : ""
+    puntos_venta ||--o{ ventas : "numeración"
+    ventas ||--o{ venta_lineas : ""
+    presentaciones ||--o{ venta_lineas : ""
+    lotes |o--o{ venta_lineas : ""
+    ventas ||--o{ pagos_venta : ""
+    ventas ||--o{ devoluciones_venta : ""
+    pedidos |o--o{ ventas : ""
+    cotizaciones |o--o{ pedidos : ""
+    pedidos |o--o{ servicios : "entrega logística"
+    cajas ||--o{ turnos_caja : ""
+    turnos_caja ||--o{ movimientos_caja : ""
+    ventas |o--o| cuentas_por_cobrar : ""
+    servicios |o--o| cuentas_por_cobrar : ""
+    cuentas_por_cobrar ||--o{ abonos_cxc : ""
+    compras |o--o| cuentas_por_pagar : ""
+    cuentas_por_pagar ||--o{ abonos_cxp : ""
+    bancos ||--o{ cuentas_bancarias : ""
+    cuentas_bancarias ||--o{ movimientos_bancarios : ""
+    catalogo_cuentas |o--o{ catalogo_cuentas : "padre"
+    periodos_contables ||--o{ partidas : ""
+    partidas ||--o{ partida_lineas : ""
+    catalogo_cuentas ||--o{ partida_lineas : ""
+    centros_costo |o--o{ partida_lineas : ""
+    ventas ||--o{ documentos_fiscales : ""
+    documentos_fiscales ||--o{ dte_transmisiones : ""
+    documentos_fiscales ||--o{ dte_eventos : ""
+    documentos_fiscales ||--o{ dte_estados_historial : ""
+```
+
+### 3.4 Agricultura y asistencia técnica
+
+```mermaid
+erDiagram
+    clientes ||--o| agricultores : "perfil agrícola"
+    agricultores ||--o{ fincas : ""
+    municipios ||--o{ fincas : ""
+    fincas ||--o{ parcelas : ""
+    cultivos ||--o{ variedades : ""
+    parcelas ||--o{ ciclos_cultivo : ""
+    variedades ||--o{ ciclos_cultivo : ""
+    temporadas ||--o{ ciclos_cultivo : ""
+    ciclos_cultivo ||--o{ actividades_agricolas : ""
+    agricultores ||--o{ visitas_tecnicas : ""
+    usuarios ||--o{ visitas_tecnicas : "técnico"
+    parcelas |o--o{ visitas_tecnicas : ""
+    visitas_tecnicas ||--o{ diagnosticos : ""
+    plagas |o--o{ diagnosticos : ""
+    enfermedades |o--o{ diagnosticos : ""
+    diagnosticos ||--o{ recomendaciones : ""
+    productos |o--o{ recomendaciones : ""
+    ingredientes_activos |o--o{ recomendaciones : ""
+    ciclos_cultivo ||--o{ aplicaciones : ""
+    productos ||--o{ aplicaciones : ""
+    lotes |o--o{ aplicaciones : ""
+    recomendaciones |o--o{ aplicaciones : ""
+
+    recomendaciones {
+        decimal dosis "Factor, registrada por el técnico"
+        int unidad_dosis_id FK
+        int unidad_area_id FK
+        int periodo_carencia_dias
+    }
+    parcelas {
+        decimal superficie "Superficie"
+        int unidad_id FK
+    }
+```

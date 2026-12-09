@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado %}
+{% block title %}Mantenimiento{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Mantenimiento</li>{% endblock %}
+{% block content %}
+{% call encabezado('Mantenimiento vehicular', None, 'wrench-adjustable') %}
+  {% if puede('mantenimiento.editar') %}<a href="{{ url_for('mantenimiento.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Programar mantenimiento</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-e">Estado</label><select id="f-e" name="estado" class="form-select">
+    <option value="pendientes">Pendientes</option>{% for k, v in Mantenimiento.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado') == k }}>{{ v }}</option>{% endfor %}
+    <option value="todos" {{ 'selected' if request.args.get('estado') == 'todos' }}>Todos</option></select></div>
+  <div class="col-md-5"><label class="form-label small" for="f-v">Vehículo</label><select id="f-v" name="vehiculo_id" class="form-select"><option value="">Todos</option>
+    {% for v in vehiculos %}<option value="{{ v.id }}" {{ 'selected' if request.args.get('vehiculo_id', type=int) == v.id }}>{{ v.etiqueta }}</option>{% endfor %}</select></div>
+  <div class="col-md-3 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>#</th><th>Vehículo</th><th>Tipo</th><th>Programado</th><th>Trabajo</th><th class="text-end">Costo</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for m in pag.items %}
+    <tr><td><a href="{{ url_for('mantenimiento.detalle', id=m.id) }}">{{ m.id }}</a></td><td>{{ m.vehiculo.etiqueta }}</td><td>{{ Mantenimiento.TIPOS[m.tipo] }}</td>
+      <td class="{{ 'text-danger fw-semibold' if m.estado == 'programado' and m.fecha_programada < hoy }}">{{ m.fecha_programada|fecha }}</td>
+      <td>{{ m.descripcion|truncate(60) }}</td><td class="text-end">{{ m.costo_total|dinero }}</td><td>{{ estado(m.estado, Mantenimiento.ESTADOS) }}</td></tr>
+  {% else %}{{ vacio(columnas=7) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'mantenimiento.listado') }}
+{% endblock %}

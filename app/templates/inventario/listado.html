@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Inventario{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Inventario</li>{% endblock %}
+{% block content %}
+{% call encabezado('Inventario operativo', 'Repuestos, lubricantes, llantas e insumos de la flota', 'box-seam') %}
+  {% if puede('inventario.editar') %}<a href="{{ url_for('inventario.formulario') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo artículo</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Código o descripción"></div>
+  <div class="col-md-3"><label class="form-label small" for="f-c">Categoría</label><select id="f-c" name="categoria" class="form-select"><option value="">Todas</option>
+    {% for k, v in InventarioItem.CATEGORIAS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('categoria') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="bajo" value="1" id="bajo" {{ 'checked' if request.args.get('bajo') == '1' }}><label class="form-check-label small" for="bajo">Solo existencias bajas</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="inactivos" value="1" id="inact" {{ 'checked' if request.args.get('inactivos') == '1' }}><label class="form-check-label small" for="inact">Incluir inactivos</label></div></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Código</th><th>Descripción</th><th>Categoría</th><th class="text-end">Existencia</th><th class="text-end">Mínimo</th><th class="text-end">Costo unit.</th><th class="text-end">Valor</th></tr></thead>
+  <tbody>
+  {% for i in pag.items %}
+    <tr class="{{ 'table-warning' if i.stock_bajo }}"><td><a href="{{ url_for('inventario.detalle', id=i.id) }}">{{ i.codigo }}</a></td><td>{{ i.descripcion }}{% if not i.activo %} <span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+      <td>{{ InventarioItem.CATEGORIAS[i.categoria] }}</td><td class="text-end">{{ i.stock_actual|numero(3) }} {{ i.unidad }}</td>
+      <td class="text-end">{{ i.stock_minimo|numero(3) }}</td><td class="text-end">{{ i.costo_unitario|dinero }}</td><td class="text-end">{{ (i.stock_actual * i.costo_unitario)|dinero }}</td></tr>
+  {% else %}{{ vacio(columnas=7) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'inventario.listado') }}
+{% endblock %}

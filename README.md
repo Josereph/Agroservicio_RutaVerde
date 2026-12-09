@@ -1,229 +1,87 @@
-# 🌿 Agroservicio _Ruta Verde_
+# Agroservicio Ruta Verde
 
-Aplicación web para la **gestión de viajes, transportes y entregas** del agroservicio “Ruta Verde”.  
-El sistema permite asignar vehículos, conductores, registrar entregas, controlar evidencias (fotos y firmas), y optimizar la logística agrícola 🚜.
+Sistema de gestión para agroservicios, desarrollado en Python + Flask. Funciona **sin conexión a internet**:
+se instala en un equipo de la red local y se usa desde el navegador.
 
----
+Estado actual (fases 0 y 1: recuperación y arquitectura empresarial): módulo logístico completo — servicios de entrega y retiro, clientes,
+ubicaciones, vehículos, conductores, mantenimiento, inventario de flota, incidencias, evidencias,
+cobros y gastos operativos, alertas, reportes, usuarios con roles y permisos, auditoría y respaldos.
+La hoja de ruta hacia el ERP completo está en [docs/ROADMAP.md](docs/ROADMAP.md) y el avance en
+[MASTER_PROGRESS.md](MASTER_PROGRESS.md).
 
-##  Descripción general
+## Requisitos
 
-**Agroservicio Ruta Verde** busca digitalizar los procesos de transporte del agroservicio.  
-Con esta app, el usuario puede:
-- Controlar los viajes y transportes de carga.  
-- Registrar clientes, vehículos y conductores.  
-- Llevar seguimiento del estado de cada entrega.  
-- Guardar fotos y documentos de evidencia.  
-- Mejorar la eficiencia y seguridad en las entregas.
+- Windows 10/11 (o Linux), Python 3.12 o superior (verificado con 3.14).
+- 4 GB de RAM. No requiere internet ni servidor de base de datos (usa SQLite local).
 
-Todo esto se logra con una aplicación web desarrollada en **Python + Flask**, usando **Bootstrap 5** para la interfaz y **MySQL** como base de datos principal.
+## Instalación (PowerShell)
 
----
-
-##  Características principales
-
-✅ Control de viajes y transportes de carga  
-✅ Registro de clientes, conductores y vehículos  
-✅ Seguimiento de pedidos (cargando → en ruta → entregado)  
-✅ Evidencias digitales con fotos y firmas  
-✅ Alertas automáticas por licencias o seguros vencidos  
-✅ Base de datos centralizada en MySQL  
-✅ Compatible con PC y móviles  
-
----
-
-##  Tecnologías utilizadas
-
-| Tipo | Tecnología |
-|------|-------------|
-| **Backend** | Python 3.8+, Flask, Flask-SQLAlchemy, Flask-Migrate, python-dotenv |
-| **Frontend** | HTML5, CSS3, JavaScript (Vanilla), Bootstrap 5 |
-| **Base de datos** | MySQL Workbench |
-| **Control de versiones** | Git / GitHub |
-| **Entorno de desarrollo** | Visual Studio Code |
-
----
-
-##  Instalación y configuración (Windows / PowerShell)
-
-### 1️⃣ Clonar el repositorio y crear tu rama de trabajo
 ```powershell
-git clone <URL-del-repo>
-cd Agroservicio_-Ruta_Verde-
-git checkout -b develop
-```
-
-### 2️⃣ Crear el entorno virtual
-```powershell
+git clone https://github.com/Josereph/Agroservicio_RutaVerde.git
+cd Agroservicio_RutaVerde
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-> Si PowerShell bloquea scripts:
-> ```powershell
-> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-> ```
-
-### 3️⃣ Instalar dependencias  
-Crea un archivo llamado **`requirements.txt`** con este contenido:
-
-```txt
-Flask==3.0.0
-Flask-SQLAlchemy==3.0.0
-Flask-Migrate==4.0.0
-python-dotenv==1.0.0
-```
-
-Luego instalá todo:
-```powershell
 pip install -r requirements.txt
+$env:FLASK_APP = "run.py"
+flask rv inicializar        # crea la base de datos y los catálogos
+python run.py               # abre http://127.0.0.1:5000
 ```
 
-### 4️⃣ Variables de entorno  
-Crea un archivo **.env** en la raíz del proyecto:
-```ini
-FLASK_APP=app.py
-FLASK_ENV=development
-DATABASE_URL=mysql+pymysql://usuario:password@localhost:3306/rutaverde
-SECRET_KEY=pon_un_valor_seguro_aqui
-```
+La primera vez, el sistema muestra la pantalla de **instalación inicial** para registrar la empresa y el
+usuario administrador. También puede crearse por consola con `flask rv crear-admin`.
 
-### 5️⃣ Base de datos y migraciones
-```powershell
-flask db init
-flask db migrate -m "init schema"
-flask db upgrade
-```
+Para usarlo desde otros equipos de la red: `$env:RUTAVERDE_HOST = "0.0.0.0"` antes de `python run.py`
+(ver [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
-### 6️⃣ Ejecutar la aplicación
-```powershell
-flask run
-```
+## Comandos útiles
 
-Abrí [http://127.0.0.1:5000/](http://127.0.0.1:5000/) para verla en acción 👀
+| Comando | Uso |
+|---|---|
+| `python run.py --dev` | Servidor de desarrollo con recarga automática (equivale a `RUTAVERDE_ENV=desarrollo`) |
+| `flask rv inicializar` | Aplica migraciones pendientes y catálogos (seguro de repetir) |
+| `flask rv crear-admin` | Crea un administrador |
+| `flask rv respaldo` | Copia de seguridad completa (base + archivos) |
+| `flask rv verificar-respaldo RUTA` | Comprueba la integridad de un respaldo |
+| `flask rv restaurar RUTA` | Restaura un respaldo (antes guarda el estado actual) |
+| `python -m pytest` | Ejecuta las pruebas automatizadas |
 
----
+## Documentación
 
-## Estructura recomendada del proyecto (Para el proyecto final sera cambiada)
+| Documento | Contenido |
+|---|---|
+| [MASTER_PROGRESS.md](MASTER_PROGRESS.md) | Estado de fases y módulos, problemas conocidos, decisiones pendientes |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arquitectura: capas, transacciones, errores, configuración |
+| [docs/adr/](docs/adr/README.md) | Decisiones de arquitectura (ADR) |
+| [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | Dependencias entre capas, dominios y paquetes |
+| [docs/DATA_FLOW.md](docs/DATA_FLOW.md) | Flujo de una operación y contratos entre dominios |
+| [docs/DATABASE.md](docs/DATABASE.md) | Resumen de la base de datos y comandos |
+| [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | Diseño del modelo de datos del ERP (auditoría, estándares, dominios) |
+| [docs/ENTITY_RELATIONSHIP_MODEL.md](docs/ENTITY_RELATIONSHIP_MODEL.md) | Diagramas entidad-relación |
+| [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | Diccionario de datos (generado de los modelos) |
+| [docs/DATA_INTEGRITY.md](docs/DATA_INTEGRITY.md) | Precisión, restricciones, kardex y transacciones |
+| [docs/DATABASE_MIGRATIONS.md](docs/DATABASE_MIGRATIONS.md) | Migraciones: revisiones, procedimiento, respaldos |
+| [docs/MULTITENANT_DATA_MODEL.md](docs/MULTITENANT_DATA_MODEL.md) | Alcance multiempresa de cada tabla |
+| [docs/OFFLINE_DATA_MODEL.md](docs/OFFLINE_DATA_MODEL.md) | Identidad global, versión, bandeja de salida, idempotencia |
+| [docs/MODULES.md](docs/MODULES.md) | Los 28 dominios del ERP y el funcionamiento de cada módulo |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Entorno de desarrollo y **flujo de ramas Git** |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Instalación en el agroservicio, red local, PostgreSQL |
+| [docs/SECURITY.md](docs/SECURITY.md) | Controles de seguridad y hallazgos |
+| [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) | Criterios de seguridad para todo módulo |
+| [docs/OFFLINE.md](docs/OFFLINE.md) | Operación sin internet y respaldos |
+| [docs/OFFLINE_FIRST.md](docs/OFFLINE_FIRST.md) | Principios offline-first y diseño de sincronización |
+| [docs/API.md](docs/API.md) | Estado de la API de integración |
+| [docs/TESTING.md](docs/TESTING.md) | Pruebas y cobertura |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Plan por fases |
+| [CHANGELOG.md](CHANGELOG.md) | Historial de cambios |
 
-```
-Agroservicio_-Ruta_Verde-/
-├─ app.py
-├─ config.py
-├─ requirements.txt
-├─ .env
-├─ .gitignore
-├─ /instance/
-├─ /migrations/
-├─ /rutaverde/
-│  ├─ __init__.py
-│  ├─ models.py
-│  ├─ routes.py
-│  ├─ services/
-│  └─ utils/
-├─ /templates/
-└─ /static/
-   ├─ css/
-   ├─ js/
-   └─ img/
-```
-
----
-
-##  Requisitos mínimos
-
-| Recurso | Recomendado |
-|----------|--------------|
-| **Procesador** | Intel Core i3 (8ª gen) o equivalente AMD |
-| **Memoria RAM** | Mínimo 4 GB (recomendado 8 GB) |
-| **Sistema operativo** | Windows 10 o superior |
-| **Navegadores compatibles** | Chrome, Edge, Firefox, Opera, Safari |
-
----
-
-##  Comandos Git básicos
-
-```powershell
-# Ver estado del proyecto
-git status
-
-# Agregar y guardar cambios
-git add .
-git commit -m "feat: configuración inicial con Flask y Bootstrap"
-
-# Subir rama develop al repositorio remoto
-git push -u origin develop
-```
-
-Si creas otra rama (por ejemplo `base`):
-```powershell
-git checkout -b base
-git push -u origin base
-```
-
-Para mantener tus ramas actualizadas:
-```powershell
-git checkout develop
-git pull origin develop
-```
-
----
-
-##  Archivo .gitignore recomendado
-
-Crea un archivo **.gitignore** en la raíz con esto:
-
-```gitignore
-# Entorno virtual
-.venv/
-env/
-venv/
-
-# Python cache
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Variables / secretos
-.env
-*.env
-
-# VSCode
-.vscode/
-
-# MySQL dumps
-*.sql
-*.dump
-
-# Flask/Migrate cache
-migrations/versions/__pycache__/
-```
-
----
-
-## 👥 Equipo de desarrollo
+## Equipo de desarrollo
 
 | Integrante | Carnet |
-|-------------|---------|
+|---|---|
 | José Diego Centeno Cortez | 2023-CC-250 |
 | René Arturo Hernández Pocasangre | 2023-HP-250 |
 | Joseph Arnulfo Orellana Crespín | 2023-OC-250 |
 | Emerson Manuel Hernández García | 2023-HG-250 |
 | José Wilfredo Valle Escalante | 2023-VE-250 |
 
----
-
-##  Licencia
-
-Proyecto creado con fines **educativos** 🎓  
-© 2025 – Universidad Católica de El Salvador  
-Todos los derechos reservados.
-
----
-
-##  Notas finales
-
-- Si ves errores como `git: 'ckeckout' is not a git command`, revisá la ortografía 😅.  
-  El comando correcto es `git checkout`.  
-- No subas tu carpeta `.venv` ni tu archivo `.env` (contienen credenciales y dependencias locales).  
-- Recordá ejecutar `pip freeze > requirements.txt` si agregás nuevas librerías.  
-- ¡Y listo! Con esto tenés tu entorno configurado y tu README completo para GitHub 🚀
+Proyecto iniciado con fines educativos — Universidad Católica de El Salvador, 2025.

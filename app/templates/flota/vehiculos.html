@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado %}
+{% block title %}Vehículos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Vehículos</li>{% endblock %}
+{% block content %}
+{% call encabezado('Vehículos', 'Flota de transporte', 'truck-front') %}
+  {% if puede('vehiculos.editar') %}<a href="{{ url_for('flota.vehiculo_nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo vehículo</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small">Buscar</label><input type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Placa, código, marca o modelo"></div>
+  <div class="col-md-3"><label class="form-label small">Estado</label><select name="estado" class="form-select"><option value="">Todos</option>
+    {% for k, v in Vehiculo.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">Tipo</label><select name="tipo" class="form-select"><option value="">Todos</option>
+    {% for t in tipos %}<option value="{{ t.id }}" {{ 'selected' if request.args.get('tipo', type=int) == t.id }}>{{ t.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="baja" value="1" id="baja" {{ 'checked' if request.args.get('baja') == '1' }}><label class="form-check-label small" for="baja">De baja</label></div></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Unidad</th><th>Placa</th><th>Tipo</th><th>Marca / modelo</th><th class="text-end">Capacidad</th><th>Seguro</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for v in pag.items %}
+    <tr><td><a href="{{ url_for('flota.vehiculo_detalle', id=v.id) }}">{{ v.codigo_unidad }}</a></td><td>{{ v.placa }}</td><td>{{ v.tipo.nombre }}</td>
+      <td>{{ [v.marca, v.modelo, v.anio]|select|join(' ') or '—' }}</td><td class="text-end">{{ v.capacidad_kg|numero }} kg</td>
+      <td>{% if v.fecha_venc_seguro %}<span class="{{ 'text-danger fw-semibold' if v.fecha_venc_seguro < hoy }}">{{ v.fecha_venc_seguro|fecha }}</span>{% else %}—{% endif %}</td>
+      <td>{{ estado(v.estado, Vehiculo.ESTADOS) }}{% if not v.activo %} <span class="badge text-bg-secondary">Baja</span>{% endif %}</td></tr>
+  {% else %}{{ vacio(columnas=7) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'flota.vehiculos') }}
+{% endblock %}
