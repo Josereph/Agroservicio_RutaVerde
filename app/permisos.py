@@ -56,6 +56,7 @@ PERMISOS = {
     'ventas.vender': 'Vender en el punto de venta',
     'ventas.descontar': 'Aplicar descuentos en el punto de venta',
     'ventas.anular': 'Anular ventas del turno abierto',
+    'entregas.programar': 'Programar la entrega a domicilio de una venta',
     'caja.operar': 'Abrir, operar y cerrar su propio turno de caja',
     'caja.supervisar': 'Ver todos los turnos de caja y cerrar turnos ajenos',
     'empresa.admin': 'Administrar datos de la empresa, sucursales, bodegas y cajas',
@@ -72,7 +73,8 @@ ROLES_PREDETERMINADOS = {
     ),
     'Cajero': (
         'Vende en el punto de venta y cierra su propio turno de caja',
-        {'ventas.ver', 'ventas.vender', 'caja.operar', 'productos.ver', 'existencias.ver', 'clientes.ver'},
+        {'ventas.ver', 'ventas.vender', 'caja.operar', 'productos.ver', 'existencias.ver', 'clientes.ver',
+         'entregas.programar'},
     ),
     'Operador logístico': (
         'Registra y ejecuta servicios, evidencias e incidencias',

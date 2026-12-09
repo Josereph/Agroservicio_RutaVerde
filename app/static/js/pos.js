@@ -150,7 +150,8 @@
         var d = r.datos;
         mensaje('Venta <strong>' + texto(d.codigo) + '</strong> registrada por ' + dinero(centavos(d.total)) +
                 '. <span class="fs-5">Cambio: <strong>' + dinero(centavos(d.cambio)) + '</strong></span>' +
-                ' · <a href="' + d.ticket + '" target="_blank">ticket</a> · <a href="' + d.carta + '" target="_blank">hoja carta</a>', 'success');
+                ' · <a href="' + d.ticket + '" target="_blank">ticket</a> · <a href="' + d.carta + '" target="_blank">hoja carta</a>' +
+                (d.entrega ? ' · <a href="' + d.entrega + '" class="btn btn-sm btn-primary ms-2"><i class="bi bi-truck"></i> Programar entrega</a>' : ''), 'success');
         var formato = $('pos-formato').value;
         if (formato) { imprimir(formato === 'carta' ? d.carta : d.ticket); }
         clave = nuevaClave();

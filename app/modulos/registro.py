@@ -26,7 +26,7 @@ class EntradaMenu:
     endpoint: str
     icono: str         # nombre de Bootstrap Icons sin el prefijo «bi-»
     texto: str
-    prefijo: str       # prefijo de endpoint que marca la entrada como activa
+    prefijo: str | tuple[str, ...]   # prefijo(s) de endpoint que marcan la entrada como activa
     permiso: str | None = None
 
 
@@ -70,7 +70,10 @@ MENU: tuple[SeccionMenu, ...] = (
     SeccionMenu('Comercial', (
         EntradaMenu('pos.inicio', 'shop', 'Punto de venta', 'pos.', 'ventas.vender'),
         EntradaMenu('caja.inicio', 'cash-stack', 'Caja', 'caja.', 'caja.operar'),
-        EntradaMenu('ventas.listado', 'receipt', 'Ventas', 'ventas.', 'ventas.ver'),
+        EntradaMenu('ventas.listado', 'receipt', 'Ventas', ('ventas.listado', 'ventas.detalle', 'ventas.reporte',
+                                                            'ventas.anular'), 'ventas.ver'),
+        EntradaMenu('ventas.lista_entregas', 'truck', 'Entregas', ('ventas.lista_entregas', 'ventas.entrega'),
+                    'ventas.ver'),
         EntradaMenu('productos.listado', 'basket', 'Productos', 'productos.', 'productos.ver'),
         EntradaMenu('existencias.listado', 'boxes', 'Existencias', 'existencias.', 'existencias.ver'),
         EntradaMenu('compras.listado', 'cart-plus', 'Compras', 'compras.', 'compras.ver'),

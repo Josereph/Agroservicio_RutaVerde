@@ -9,12 +9,12 @@ from flask_login import current_user
 from sqlalchemy import func, or_
 
 from app.extensions import db
-from app.models import PuntoVenta, Venta, VentaPago
+from app.models import Cliente, Municipio, PuntoVenta, Servicio, Ubicacion, Venta, VentaPago
 from app.modulos.comun import obtener_o_404, paginar
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
-from app.services import configuracion, empresa, reportes
+from app.services import configuracion, empresa, entregas, reportes
 from app.services import ventas as svc
 
 bp = Blueprint('ventas', __name__, url_prefix='/ventas')
@@ -57,8 +57,9 @@ def listado():
 @bp.route('/<int:id>')
 @permiso_requerido('ventas.ver')
 def detalle(id):
-    return render_template('ventas/detalle.html', venta=obtener_o_404(Venta, id), Venta=Venta,
-                           FORMAS=VentaPago.FORMAS)
+    venta = obtener_o_404(Venta, id)
+    return render_template('ventas/detalle.html', venta=venta, Venta=Venta, FORMAS=VentaPago.FORMAS,
+                           entrega=entregas.de_venta(venta), Servicio=Servicio)
 
 
 @bp.route('/<int:id>/anular', methods=['POST'])
@@ -123,3 +124,52 @@ def ticket(id):
 @permiso_requerido('ventas.ver')
 def comprobante(id):
     return _imprimible('ventas/comprobante.html', id)
+
+
+# ------------------------------------------------------------------ entregas a domicilio (H6)
+
+@bp.route('/<int:id>/entrega', methods=['GET', 'POST'])
+@permiso_requerido('entregas.programar')
+def entrega(id):
+    venta = obtener_o_404(Venta, id)
+    vigente = entregas.de_venta(venta)
+    if vigente is not None:
+        flash(f'La venta ya tiene la entrega {vigente.codigo}.', 'info')
+        return redirect(url_for('ventas.detalle', id=venta.id))
+    if request.method == 'POST':
+        datos = request.form.to_dict()
+        if datos.get('inicio_fecha'):
+            datos['inicio'] = f"{datos['inicio_fecha']}T{datos.get('inicio_hora') or '08:00'}"
+        try:
+            with unidad_de_trabajo():
+                servicio = entregas.programar(venta, datos, current_user)
+        except (ReglaNegocioError, ValueError) as exc:
+            flash(str(exc) if isinstance(exc, ReglaNegocioError) else 'Datos de la entrega no válidos.', 'danger')
+        else:
+            flash(f'Entrega {servicio.codigo} programada. La logística asigna vehículo y conductor.', 'success')
+            return redirect(url_for('ventas.detalle', id=venta.id))
+    cliente = venta.cliente
+    direcciones = Ubicacion.query.filter(Ubicacion.activo.is_(True), Ubicacion.tipo != 'origen',
+                                         Ubicacion.cliente_id.isnot(None))
+    if cliente is not None:
+        direcciones = direcciones.filter(Ubicacion.cliente_id == cliente.id)
+    direcciones = direcciones.order_by(Ubicacion.nombre).all()
+    return render_template(
+        'ventas/entrega.html', venta=venta, cliente=cliente, direcciones=direcciones, Servicio=Servicio,
+        carga=entregas.carga(venta), hoy=date.today(),
+        clientes=Cliente.query.filter_by(activo=True).order_by(Cliente.nombre).all() if cliente is None else [],
+        municipios=Municipio.query.filter_by(activo=True).order_by(Municipio.departamento_id, Municipio.nombre).all())
+
+
+@bp.route('/entregas')
+@permiso_requerido('ventas.ver')
+def lista_entregas():
+    consulta = Servicio.query.filter(Servicio.venta_id.isnot(None))
+    estado = request.args.get('estado', 'abiertas')
+    if estado == 'abiertas':
+        consulta = consulta.filter(Servicio.estado.in_(Servicio.ESTADOS_ABIERTOS))
+    elif estado in Servicio.ESTADOS:
+        consulta = consulta.filter(Servicio.estado == estado)
+    consulta = consulta.order_by(Servicio.fecha_programada_inicio.is_(None), Servicio.fecha_programada_inicio,
+                                 Servicio.id.desc())
+    return render_template('ventas/entregas.html', pag=paginar(consulta), Servicio=Servicio, estado=estado)

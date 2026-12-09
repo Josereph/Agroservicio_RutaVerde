@@ -48,7 +48,8 @@
   <div class="col-xl-3"><div class="card h-100"><div class="card-header">Formas de pago hoy</div>
     <ul class="list-group list-group-flush">{% for forma, nombre in [('efectivo', 'Efectivo'), ('tarjeta', 'Tarjeta'), ('transferencia', 'Transferencia')] %}
       <li class="list-group-item d-flex justify-content-between"><span>{{ nombre }}</span><span>{{ c.hoy.formas.get(forma, 0)|dinero }}</span></li>{% endfor %}</ul></div></div>
-  <div class="col-xl-3"><div class="card h-100"><div class="card-header">Cajas abiertas</div>
+  <div class="col-xl-3"><div class="card h-100"><div class="card-header d-flex justify-content-between"><span>Cajas abiertas</span>
+      <a href="{{ url_for('ventas.lista_entregas') }}" class="small">{{ c.entregas }} entrega{{ 's' if c.entregas != 1 }} pendiente{{ 's' if c.entregas != 1 }}</a></div>
     <ul class="list-group list-group-flush">{% for t in c.turnos %}
       <li class="list-group-item"><a href="{{ url_for('caja.turno', id=t.id) if puede('caja.supervisar') else '#' }}">{{ t.punto_venta.nombre }}</a> · {{ t.usuario.nombre }}<div class="small text-muted">desde {{ t.abierto_en|fecha_hora }}</div></li>
     {% else %}<li class="list-group-item text-muted">Ninguna.</li>{% endfor %}</ul></div></div>

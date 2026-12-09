@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Entrega de {{ venta.codigo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ventas.listado') }}">Ventas</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('ventas.detalle', id=venta.id) }}">{{ venta.codigo }}</a></li><li class="breadcrumb-item active">Entrega</li>{% endblock %}
+{% block content %}
+{{ encabezado('Entrega a domicilio · ' ~ venta.codigo, venta.total|dinero ~ ' · ' ~ venta.fecha|fecha_hora, 'truck') }}
+{% set f = request.form %}
+<form method="post" class="row g-3" id="form-entrega" novalidate>
+  {{ csrf() }}
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>Quién recibe</strong></div><div class="card-body">
+      {% if cliente %}
+        <p class="mb-0"><a href="{{ url_for('clientes.detalle', id=cliente.id) }}">{{ cliente.nombre }}</a>{% if cliente.telefono %} · {{ cliente.telefono }}{% endif %}</p>
+      {% else %}
+        <label class="form-label" for="cliente_id">Cliente</label>
+        <select id="cliente_id" name="cliente_id" class="form-select mb-2">
+          <option value="">— Cliente nuevo —</option>
+          {% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if f.get('cliente_id')|int == c.id }}>{{ c.nombre }}{% if c.telefono %} · {{ c.telefono }}{% endif %}</option>{% endfor %}
+        </select>
+        <div id="cliente-nuevo" class="row g-2">
+          <div class="col-12"><label class="form-label small mb-0" for="cliente_nombre">Nombre</label>
+            <input id="cliente_nombre" name="cliente_nombre" class="form-control" maxlength="150" value="{{ f.get('cliente_nombre') or (venta.cliente_nombre if venta.cliente_nombre != 'Consumidor final' else '') }}"></div>
+          <div class="col-6"><label class="form-label small mb-0" for="telefono">Teléfono</label><input id="telefono" name="telefono" class="form-control" maxlength="30" value="{{ f.get('telefono','') }}"></div>
+          <div class="col-6"><label class="form-label small mb-0" for="documento">DUI / NIT</label><input id="documento" name="documento" class="form-control" maxlength="30" value="{{ f.get('documento') or venta.cliente_documento or '' }}"></div>
+        </div>
+      {% endif %}
+    </div></div>
+    <div class="card"><div class="card-header bg-white"><strong>Dónde se entrega</strong></div><div class="card-body">
+      <select id="destino_id" name="destino_id" class="form-select mb-2" aria-label="Dirección">
+        <option value="">— Dirección nueva —</option>
+        {% for d in direcciones %}<option value="{{ d.id }}" data-cliente="{{ d.cliente_id }}" {{ 'selected' if f.get('destino_id')|int == d.id }}>{{ d.nombre }} · {{ d.municipio.nombre_completo }}</option>{% endfor %}
+      </select>
+      <div id="direccion-nueva" class="row g-2">
+        <div class="col-12"><label class="form-label small mb-0" for="municipio_id">Municipio</label>
+          <select id="municipio_id" name="municipio_id" class="form-select"><option value="">— Selecciona —</option>
+            {% for m in municipios %}<option value="{{ m.id }}" {{ 'selected' if f.get('municipio_id')|int == m.id }}>{{ m.nombre_completo }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label small mb-0" for="direccion">Dirección</label><input id="direccion" name="direccion" class="form-control" maxlength="255" value="{{ f.get('direccion','') }}"></div>
+        <div class="col-12"><label class="form-label small mb-0" for="referencia">Punto de referencia</label><input id="referencia" name="referencia" class="form-control" maxlength="255" value="{{ f.get('referencia','') }}"></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>Cuándo</strong> <span class="text-muted small">(vacío = pendiente de programar)</span></div><div class="card-body row g-2">
+      <div class="col-5"><label class="form-label small mb-0" for="inicio_fecha">Fecha</label><input id="inicio_fecha" name="inicio_fecha" type="date" min="{{ hoy.isoformat() }}" class="form-control" value="{{ f.get('inicio_fecha','') }}"></div>
+      <div class="col-4"><label class="form-label small mb-0" for="inicio_hora">Hora</label><input id="inicio_hora" name="inicio_hora" type="time" class="form-control" value="{{ f.get('inicio_hora','08:00') }}"></div>
+      <div class="col-3"><label class="form-label small mb-0" for="duracion_horas">Horas</label><input id="duracion_horas" name="duracion_horas" inputmode="decimal" class="form-control" value="{{ f.get('duracion_horas','2') }}"></div>
+      <div class="col-6"><label class="form-label small mb-0" for="prioridad">Prioridad</label><select id="prioridad" name="prioridad" class="form-select">{% for k, v in Servicio.PRIORIDADES.items() %}<option value="{{ k }}" {{ 'selected' if f.get('prioridad', 'normal') == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label small mb-0" for="cargo">Cargo por la entrega</label><input id="cargo" name="cargo" inputmode="decimal" class="form-control" value="{{ f.get('cargo','0.00') }}"></div>
+      <div class="col-12"><label class="form-label small mb-0" for="observaciones">Indicaciones</label><textarea id="observaciones" name="observaciones" class="form-control" rows="2">{{ f.get('observaciones','') }}</textarea></div>
+      <div class="col-12 form-text">El cargo queda en el servicio. Para cobrarlo en caja, véndelo como producto (p. ej. «Flete») en la misma venta.</div>
+    </div></div>
+    <div class="card mb-3"><div class="card-header bg-white"><strong>Carga</strong></div><div class="card-body small">
+      {{ carga.descripcion_carga }}<br><span class="text-muted">{{ carga.unidades }} bultos{% if carga.peso_kg %} · {{ carga.peso_kg|numero(1) }} kg{% endif %}</span></div></div>
+    <button class="btn btn-success btn-lg w-100"><i class="bi bi-truck"></i> Programar entrega</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var cliente = document.getElementById('cliente_id'), destino = document.getElementById('destino_id');
+  function actualizar() {
+    var id = cliente ? cliente.value : null;
+    if (cliente) { document.getElementById('cliente-nuevo').style.display = id ? 'none' : ''; }
+    Array.prototype.forEach.call(destino.options, function (o) {
+      if (!o.value) { return; }
+      o.hidden = cliente ? o.dataset.cliente !== id : false;
+      if (o.hidden && o.selected) { destino.value = ''; }
+    });
+    document.getElementById('direccion-nueva').style.display = destino.value ? 'none' : '';
+  }
+  if (cliente) { cliente.addEventListener('change', actualizar); }
+  destino.addEventListener('change', actualizar);
+  actualizar();
+})();
+</script>
+{% endblock %}

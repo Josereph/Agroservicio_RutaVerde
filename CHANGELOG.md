@@ -1,5 +1,24 @@
 # Changelog
 
+## [Sin publicar] — H6: entregas de ventas (rama `ERP_Desarrollo`)
+
+### Agregado
+- La entrega a domicilio de una venta se registra como un **servicio de la logística** existente:
+  vehículo, conductor, estados, seguimiento, evidencias e incidencias. Enlace `servicios.venta_id`
+  (migración `346403bce7c8`).
+- Pantalla *Programar entrega* desde la venta o desde el aviso tras cobrar en el punto de venta.
+  - Cliente: el de la venta, uno existente o uno nuevo.
+  - Dirección: una guardada del cliente o una nueva.
+  - También se indican fecha, duración, prioridad, cargo e indicaciones.
+- La descripción de la carga, los bultos y el peso en kg (productos medidos en masa) se calculan con la venta.
+- El punto de despacho se crea con el municipio y la dirección de la sucursal y sigue sus cambios.
+- Lista *Entregas* (menú Comercial) y entregas pendientes en el panel. El servicio muestra su venta y la venta
+  muestra su entrega.
+- Anular una venta cancela su entrega si no ha salido; si ya salió o se entregó, la anulación se rechaza.
+- Permiso `entregas.programar` (Cajero, Supervisor y Administrador; la migración lo concede a los roles
+  existentes).
+- Prueba de migración de toda la cadena H1–H6 sobre una base con datos de la versión original.
+
 ## [Sin publicar] — H5: preparación del piloto (rama `ERP_Desarrollo`)
 
 ### Agregado

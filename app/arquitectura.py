@@ -58,7 +58,7 @@ DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
        True, ['ventas', 'tesoreria']),
     _d('ventas', 'Ventas', 'Venta de contado con correlativo por caja, anulación. Devoluciones y cotizaciones: '
        'posterior.', 'H4', True,
-       ['clientes', 'productos', 'inventario', 'tesoreria', 'cxc', 'facturacion', 'empresas']),
+       ['clientes', 'productos', 'inventario', 'tesoreria', 'cxc', 'facturacion', 'empresas', 'logistica']),
     _d('facturacion', 'Facturación electrónica',
        'DTE de El Salvador: generación, firma, transmisión, contingencia, estados fiscales.', '4+', False,
        ['clientes', 'empresas']),
@@ -134,6 +134,7 @@ SERVICIOS = {
     'caja': 'tesoreria',
     'importacion': 'inventario',
     'ventas': 'ventas',
+    'entregas': 'ventas',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe

@@ -225,3 +225,28 @@ def test_respaldo_de_version_mas_nueva_se_rechaza_sin_tocar_datos(tmp_path, app_
     with pytest.raises(ReglaNegocioError, match='más reciente'):
         respaldos.restaurar(zip_futuro)
     assert _db.session.execute(text('SELECT COUNT(*) FROM usuarios')).scalar() == 1
+
+
+def test_migracion_hasta_la_version_actual_conserva_los_datos(app_migrada):
+    """Todas las migraciones posteriores (H1–H6, con pasos de datos y tablas reconstruidas) sobre datos reales."""
+    _insertar(FILAS)
+    tablas = sorted({t for t, _ in FILAS})
+    antes = _foto(tablas)
+
+    upgrade()
+
+    from app.services import respaldos
+    cabeza, _ = respaldos._historial_migraciones()
+    assert _revision() == cabeza
+    despues = _foto(tablas)
+    nuevas = {'venta_id'}                                          # columnas agregadas después, vacías
+    permisos_antes = {f['nombre']: set(json.loads(f['permisos_json'])) for f in map(dict, antes['roles'])}
+    for nombre, permisos in permisos_antes.items():               # roles: solo se agregan permisos (H4, H6)
+        actuales = _db.session.execute(text('SELECT permisos_json FROM roles WHERE nombre = :n'), {'n': nombre}).scalar()
+        assert permisos <= set(json.loads(actuales)), nombre
+    for tabla in set(tablas) - {'roles'}:
+        assert [tuple(c for c in fila if c[0] not in nuevas) for fila in despues[tabla]] == antes[tabla], tabla
+    assert _db.session.execute(text('SELECT COUNT(*) FROM servicios WHERE venta_id IS NOT NULL')).scalar() == 0
+    assert _db.session.execute(text("SELECT COUNT(*) FROM puntos_venta WHERE nombre = 'Caja 1'")).scalar() == 1
+    assert _db.session.execute(text('PRAGMA integrity_check')).scalar() == 'ok'
+    assert _db.session.execute(text('PRAGMA foreign_key_check')).all() == []

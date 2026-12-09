@@ -7,7 +7,7 @@ from sqlalchemy import func
 from app.extensions import db
 from app.models import Alerta, Cobro, Conductor, Gasto, Incidencia, Servicio, TurnoCaja, Vehiculo
 from app.services import alertas as svc_alertas
-from app.services import caja, existencias, reportes, respaldos
+from app.services import caja, entregas, existencias, reportes, respaldos
 from app.utils.fechas import ahora, hoy
 
 bp = Blueprint('panel', __name__)
@@ -70,4 +70,5 @@ def _comercial(dia: date, inicio_mes: date) -> dict:
             'turnos': TurnoCaja.query.filter_by(estado='abierto').order_by(TurnoCaja.abierto_en).all(),
             'bajo_minimo': len(existencias.bajo_minimo()) if current_user.puede('existencias.ver') else None,
             'por_vencer': len(existencias.por_vencer(30)) if current_user.puede('existencias.ver') else None,
+            'entregas': entregas.pendientes().count(),
             'ver_ganancia': current_user.puede('compras.ver'), 'mes_desde': inicio_mes.isoformat()}

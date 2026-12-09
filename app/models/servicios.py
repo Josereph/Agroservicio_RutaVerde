@@ -83,6 +83,7 @@ class Servicio(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
     receptor_nombre = db.Column(db.String(120))
     receptor_documento = db.Column(db.String(30))
     creado_por_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'))
+    venta_id = db.Column(db.Integer, db.ForeignKey('ventas.id'), index=True)     # entrega de una venta (H6)
 
     cliente = db.relationship('Cliente', back_populates='servicios')
     tipo_servicio = db.relationship('TipoServicio')
@@ -93,6 +94,7 @@ class Servicio(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
     conductor = db.relationship('Conductor', back_populates='servicios')
     creado_por = db.relationship('Usuario', foreign_keys=[creado_por_id])
     asignado_por = db.relationship('Usuario', foreign_keys=[asignado_por_id])
+    venta = db.relationship('Venta')
     eventos = db.relationship('ServicioEvento', back_populates='servicio',
                               order_by='ServicioEvento.fecha', lazy='dynamic')
     cobros = db.relationship('Cobro', back_populates='servicio', lazy='dynamic')

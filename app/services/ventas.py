@@ -15,7 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from app.extensions import db
 from app.models import Cliente, MovimientoInventario, Presentacion, TurnoCaja, Venta, VentaLinea, VentaPago
 from app.nucleo.errores import ReglaNegocioError
-from app.services import auditoria, caja, empresa, existencias, sincronizacion
+from app.services import auditoria, caja, empresa, entregas, existencias, sincronizacion
 from app.utils.fechas import ahora
 from app.utils.tipos import a_decimal
 
@@ -161,6 +161,7 @@ def anular(venta: Venta, motivo: str, usuario) -> Venta:
     motivo = (motivo or '').strip()
     if not motivo:
         raise ReglaNegocioError('Indica el motivo de la anulación.')
+    entregas.al_anular_venta(venta, motivo, usuario)
     movimientos = MovimientoInventario.query.filter_by(documento_tipo='venta', documento_id=venta.id,
                                                       tipo='venta').all()
     for mov in movimientos:

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio, estado as badge %}
+{% block title %}Entregas{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Entregas</li>{% endblock %}
+{% block content %}
+{{ encabezado('Entregas a domicilio', 'Ventas con entrega; se ejecutan como servicios de la logística', 'truck') }}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-e">Estado</label><select id="f-e" name="estado" class="form-select">
+    <option value="abiertas" {{ 'selected' if estado == 'abiertas' }}>Pendientes y en curso</option>
+    {% for k, v in Servicio.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if estado == k }}>{{ v }}</option>{% endfor %}
+    <option value="todas" {{ 'selected' if estado == 'todas' }}>Todas</option></select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Entrega</th><th>Venta</th><th>Cliente</th><th>Destino</th><th>Programada</th><th>Vehículo</th><th>Estado</th></tr></thead>
+  <tbody>{% for s in pag.items %}
+    <tr><td>{% if puede('servicios.ver') %}<a href="{{ url_for('servicios.detalle', id=s.id) }}">{{ s.codigo }}</a>{% else %}{{ s.codigo }}{% endif %}{% if s.atrasado %} <span class="badge text-bg-danger">Atrasada</span>{% endif %}</td>
+      <td><a href="{{ url_for('ventas.detalle', id=s.venta_id) }}">{{ s.venta.codigo }}</a></td><td>{{ s.cliente.nombre }}</td>
+      <td>{{ s.destino.direccion }}<div class="small text-muted">{{ s.destino.municipio.nombre_completo }}</div></td>
+      <td>{{ s.fecha_programada_inicio|fecha_hora if s.fecha_programada_inicio else '—' }}</td>
+      <td>{{ s.vehiculo.placa if s.vehiculo else '—' }}{% if s.conductor %}<div class="small text-muted">{{ s.conductor.nombre }}</div>{% endif %}</td>
+      <td>{{ badge(s.estado, Servicio.ESTADOS) }}</td></tr>
+  {% else %}{{ vacio(columnas=7) }}{% endfor %}</tbody></table></div></div>
+{{ paginacion(pag, 'ventas.lista_entregas') }}
+{% endblock %}

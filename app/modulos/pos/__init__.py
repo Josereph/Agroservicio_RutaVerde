@@ -52,7 +52,9 @@ def _respuesta(venta, repetida=False):
     return jsonify({'ok': True, 'id': venta.id, 'codigo': venta.codigo, 'total': str(venta.total),
                     'cambio': str(venta.cambio), 'repetida': repetida,
                     'ticket': url_for('ventas.ticket', id=venta.id, imprimir=1),
-                    'carta': url_for('ventas.comprobante', id=venta.id, imprimir=1)})
+                    'carta': url_for('ventas.comprobante', id=venta.id, imprimir=1),
+                    'entrega': url_for('ventas.entrega', id=venta.id)
+                    if current_user.puede('entregas.programar') else None})
 
 
 @bp.route('/venta', methods=['POST'])

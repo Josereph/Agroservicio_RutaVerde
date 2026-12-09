@@ -23,7 +23,7 @@ Estados: `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIE
 2. Rotar la contraseña de MySQL que quedó publicada en el historial (SECURITY.md → H-01).
 3. Confirmar el factor de la manzana (Decisiones pendientes, punto 6).
 4. Seguir los **hitos** de docs/ROADMAP.md (enfoque decidido el 2026-12-09: producto comercial, piloto en el agro
-   propio, venta primero, logística como complemento). H1–H4 terminados y H5 preparado. Siguiente: **poner en marcha el piloto** según [docs/PILOTO.md](docs/PILOTO.md)
+   propio, venta primero, logística como complemento). H1–H4 y H6 terminados; H5 preparado. Siguiente: **poner en marcha el piloto** según [docs/PILOTO.md](docs/PILOTO.md)
    y ajustar lo observado. En paralelo, gestionar las credenciales de Hacienda para H8.
 
 ---
@@ -38,6 +38,7 @@ Estados: `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIE
 | H1 | Estructura empresarial (multiempresa mínima) | **TESTED** | Empresa, sucursales, bodegas, cajas con correlativo propio; 10 pruebas; ADR-0016 |
 | H2 | Catálogo de productos | **TESTED** | Productos, presentaciones, precios con IVA, códigos de barra, búsqueda; 13 pruebas |
 | H3 | Inventario comercial y compras | **TESTED** | Existencias por bodega y lote, kardex, FEFO, vencidos no vendibles, sin negativos (CHECK + UPDATE condicional), costo promedio ponderado, inventario inicial, ajustes por conteo, proveedores, compras con IVA de CCF y anulación; 18 pruebas |
+| H6 | Entregas de ventas | **TESTED** | La entrega es un servicio de la logística enlazado a la venta: cliente y dirección (existentes o nuevos), punto de despacho de la sucursal, carga con peso calculado, lista de entregas, anulación coordinada; prueba de migración H1–H6 con datos reales; 8 pruebas |
 | H5 | Preparación del piloto | **TESTED** (código) · piloto real pendiente | Panel comercial, reporte de ventas por producto con margen (CSV), importación del catálogo, precios e inventario inicial desde CSV con revisión previa, pie del ticket configurable, guía docs/PILOTO.md; 10 pruebas |
 | H4 | Punto de venta y caja | **TESTED** | Ventas de contado con correlativo por caja, IVA incluido desglosado, pagos mixtos sin crédito, descuentos con permiso, venta sin duplicados (clave de idempotencia), anulación con turno abierto, turnos con arqueo por denominación, ticket 80 mm y hoja carta, rol Cajero; 15 pruebas. Pantalla del POS sin prueba en navegador |
 | 4–32 | Dominios comerciales, fiscales, agrícolas, integración, calidad | NOT STARTED | Bloques y orden en docs/ROADMAP.md |

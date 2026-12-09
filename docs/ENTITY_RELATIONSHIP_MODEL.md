@@ -382,6 +382,17 @@ erDiagram
     }
 ```
 
+### 1.8 Entregas de ventas (H6)
+
+La entrega a domicilio de una venta es un `servicio` de la logística, enlazado a la venta. El origen es el punto
+de despacho de la sucursal (`sucursales.ubicacion_id`), que se crea con su municipio y dirección.
+
+```mermaid
+erDiagram
+    ventas |o--o{ servicios : "venta_id"
+    ubicaciones |o--o{ sucursales : "ubicacion_id"
+```
+
 <!-- implementado:fin -->
 
 ## 2. Cardinalidades clave (implementado)

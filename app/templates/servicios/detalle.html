@@ -19,6 +19,7 @@
         <dt>Origen</dt><dd>{{ s.origen.nombre }}<br><small class="text-muted">{{ s.origen.direccion }}, {{ s.origen.municipio.nombre_completo }}</small></dd>
         <dt>Destino</dt><dd>{{ s.destino.nombre }}<br><small class="text-muted">{{ s.destino.direccion }}, {{ s.destino.municipio.nombre_completo }}</small></dd>
         <dt>Carga</dt><dd>{{ s.descripcion_carga }}</dd>
+        {% if s.venta_id %}<dt>Venta</dt><dd>{% if puede('ventas.ver') %}<a href="{{ url_for('ventas.detalle', id=s.venta_id) }}">{{ s.venta.codigo }}</a>{% else %}{{ s.venta.codigo }}{% endif %} · {{ s.venta.total|dinero }}</dd>{% endif %}
       </dl><dl class="rv-dl col-md-6 mb-0">
         <dt>Peso / volumen / bultos</dt><dd>{{ s.peso_kg|numero(1) if s.peso_kg else '—' }} kg · {{ s.volumen_m3|numero(2) if s.volumen_m3 else '—' }} m³ · {{ s.unidades or '—' }}</dd>
         <dt>Fragilidad</dt><dd>{{ s.fragilidad.nombre if s.fragilidad else '—' }}</dd>

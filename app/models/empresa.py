@@ -50,9 +50,12 @@ class Sucursal(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
     direccion = db.Column(db.String(255))
     telefono = db.Column(db.String(30))
     activo = db.Column(db.Boolean, nullable=False, default=True)
+    # Punto de despacho de las entregas (H6); se crea desde municipio y dirección la primera vez.
+    ubicacion_id = db.Column(db.Integer, db.ForeignKey('ubicaciones.id'))
 
     empresa = db.relationship('Empresa', back_populates='sucursales')
     municipio = db.relationship('Municipio')
+    ubicacion = db.relationship('Ubicacion')
     puntos_venta = db.relationship('PuntoVenta', back_populates='sucursal', order_by='PuntoVenta.id')
     bodegas = db.relationship('Bodega', back_populates='sucursal', order_by='Bodega.id')
 

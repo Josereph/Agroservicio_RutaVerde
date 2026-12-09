@@ -19,7 +19,7 @@ Elegir la PC que más tiempo pasa encendida; las otras dos solo usan el navegado
 
 | Dónde | Qué |
 |---|---|
-| Administración → Empresa y cajas | Nombre comercial, razón social, NIT, NRC, dirección y teléfono (salen en el ticket). Una caja por cada PC que cobre, con prefijo propio (`C1`, `C2`…). |
+| Administración → Empresa y cajas | Nombre comercial, razón social, NIT, NRC, dirección y teléfono (salen en el ticket). En la sucursal, **municipio y dirección**: son el punto de salida de las entregas. Una caja por cada PC que cobre, con prefijo propio (`C1`, `C2`…). |
 | Administración → Configuración | «Mensaje al pie del ticket». Respaldo automático activado. |
 | Administración → Usuarios y roles | Una cuenta por persona, nunca compartida. Rol **Cajero** para quien cobra y **Supervisor** para el encargado: anula ventas, aplica descuentos, ve costos y ganancias y cierra turnos ajenos. |
 
@@ -57,6 +57,7 @@ Elegir la PC que más tiempo pasa encendida; las otras dos solo usan el navegado
 | Apertura | Cajero | Caja → elegir caja, contar el fondo → **Abrir turno** |
 | Venta | Cajero | Punto de venta: escanear o buscar (F2), cantidades, efectivo recibido → **Cobrar (F9)** |
 | Retiro a bóveda o depósito | Cajero | Caja → Movimiento de efectivo → Retiro, con motivo |
+| Entrega a domicilio | Cajero | Tras cobrar, **Programar entrega** (o desde la venta): quién recibe, dirección, fecha. La logística asigna vehículo y conductor; se sigue en Comercial → Entregas |
 | Error en una venta | Supervisor | Ventas → la venta → **Anular** con motivo (solo con el turno abierto) |
 | Cierre | Cajero | Caja → Cerrar turno → contar billetes y monedas → explicar cualquier diferencia → imprimir el corte |
 | Revisión | Dueño | Panel (vendido, ganancia, lo más vendido); Ventas → *Por producto*; Existencias → bajo mínimo |

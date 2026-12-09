@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `be6b77974db3`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `346403bce7c8`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -26,7 +26,7 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`bodegas`](#bodegas) | empresas | sucursal | sí | sí | 8 |
 | [`empresas`](#empresas) | empresas | global | sí | sí | 16 |
 | [`puntos_venta`](#puntos_venta) | empresas | sucursal | sí | sí | 12 |
-| [`sucursales`](#sucursales) | empresas | empresa | sí | sí | 13 |
+| [`sucursales`](#sucursales) | empresas | empresa | sí | sí | 14 |
 | [`existencias`](#existencias) | inventario | sucursal | no | no | 6 |
 | [`inventario_items`](#inventario_items) | inventario | empresa | sí | sí | 13 |
 | [`inventario_movimientos`](#inventario_movimientos) | inventario | sucursal | sí | no | 11 |
@@ -38,7 +38,7 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`mantenimientos`](#mantenimientos) | logistica | empresa | sí | sí | 23 |
 | [`niveles_fragilidad`](#niveles_fragilidad) | logistica | empresa | sí | sí | 6 |
 | [`servicio_eventos`](#servicio_eventos) | logistica | heredada | sí | no | 9 |
-| [`servicios`](#servicios) | logistica | sucursal | sí | sí | 31 |
+| [`servicios`](#servicios) | logistica | sucursal | sí | sí | 32 |
 | [`tipos_servicio`](#tipos_servicio) | logistica | empresa | sí | sí | 5 |
 | [`tipos_vehiculo`](#tipos_vehiculo) | logistica | empresa | sí | sí | 7 |
 | [`ubicaciones`](#ubicaciones) | logistica | empresa | sí | sí | 13 |
@@ -380,6 +380,7 @@ Caja o terminal de venta. Numera sus propios documentos.
 | `direccion` | STRING(255) |  |  |
 | `telefono` | STRING(30) |  |  |
 | `activo` | BOOLEAN | NN | `True` |
+| `ubicacion_id` | INTEGER | FK → `ubicaciones.id` |  |
 | `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
 | `version` | INTEGER | NN | servidor `1`, `1` |
 | `creado_en` | DATETIME | NN | `ahora()` |
@@ -735,6 +736,7 @@ Servicio logístico (tabla central).
 | `receptor_nombre` | STRING(120) |  |  |
 | `receptor_documento` | STRING(30) |  |  |
 | `creado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `venta_id` | INTEGER | I · FK → `ventas.id` |  |
 | `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
 | `version` | INTEGER | NN | servidor `1`, `1` |
 | `creado_en` | DATETIME | NN | `ahora()` |
