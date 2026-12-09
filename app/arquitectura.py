@@ -42,17 +42,18 @@ DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
     _d('clientes', 'Clientes y CRM',
        'Ficha del cliente, identificación fiscal, contactos, segmentación, historial.', '4+', True,
        ['empresas']),
-    _d('proveedores', 'Proveedores', 'Ficha del proveedor, condiciones comerciales.', '4+', False, ['empresas']),
+    _d('proveedores', 'Proveedores', 'Ficha del proveedor, condiciones comerciales.', 'H3', True,
+       ['empresas']),
     _d('productos', 'Productos y catálogo',
        'Productos agroinsumos, presentaciones, unidades, precios, registros sanitarios.',
        '2 (unidades) / H2', True,
        ['empresas', 'proveedores']),
     _d('inventario', 'Inventario y almacenes',
-       'Existencias por bodega, kardex, lotes, vencimientos, costeo. Hoy: repuestos de flota.', '4+', True,
+       'Existencias por bodega, kardex, lotes, vencimientos, costeo promedio; repuestos de flota.', 'H3', True,
        ['empresas', 'productos']),
     _d('compras', 'Compras y abastecimiento',
-       'Órdenes de compra, recepción, devolución a proveedor.', '4+', False,
-       ['proveedores', 'productos', 'inventario', 'cxp']),
+       'Recepción de mercadería con documento del proveedor; anulación. Órdenes de compra: posterior.', 'H3', True,
+       ['proveedores', 'productos', 'inventario', 'cxp', 'empresas']),
     _d('pos', 'Punto de venta', 'Terminal de venta rápida, turnos, cierre de caja de terminal.', '4+', False,
        ['ventas', 'tesoreria']),
     _d('ventas', 'Ventas', 'Documento de venta, devoluciones, cotizaciones.', '4+', False,
@@ -125,6 +126,9 @@ SERVICIOS = {
     'unidades': 'productos',
     'empresa': 'empresas',
     'productos': 'productos',
+    'existencias': 'inventario',
+    'proveedores': 'proveedores',
+    'compras': 'compras',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe
@@ -211,6 +215,13 @@ TABLAS = {
     'marcas': Tabla('productos', 'empresa', True, True),
     'productos': Tabla('productos', 'empresa', True, True),
     'presentaciones': Tabla('productos', 'heredada', True, True, 'productos'),
+    # inventario comercial y compras
+    'proveedores': Tabla('proveedores', 'empresa', True, True),
+    'lotes': Tabla('inventario', 'empresa', True, True),
+    'existencias': Tabla('inventario', 'sucursal', False, False),   # saldo derivado del kardex: se recalcula
+    'movimientos_inventario': Tabla('inventario', 'sucursal', True, False),
+    'compras': Tabla('compras', 'sucursal', True, True),
+    'compra_lineas': Tabla('compras', 'heredada', True, False, 'compras'),
     # catálogos geográficos oficiales y técnicos
     'departamentos': Tabla('administracion', 'global', False, False),
     'municipios': Tabla('administracion', 'global', False, False),

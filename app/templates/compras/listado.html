@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Compras{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Compras</li>{% endblock %}
+{% block content %}
+{% call encabezado('Compras', 'Mercadería recibida de proveedores', 'cart-plus') %}
+  <a href="{{ url_for('compras.proveedores') }}" class="btn btn-outline-secondary"><i class="bi bi-truck"></i> Proveedores</a>
+  {% if puede('compras.editar') %}<a href="{{ url_for('compras.nueva') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Registrar compra</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Número de documento o proveedor"></div>
+  <div class="col-md-3"><label class="form-label small" for="f-p">Proveedor</label><select id="f-p" name="proveedor" class="form-select"><option value="">Todos</option>
+    {% for p in proveedores %}<option value="{{ p.id }}" {{ 'selected' if request.args.get('proveedor')|int == p.id }}>{{ p.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label small" for="f-e">Estado</label><select id="f-e" name="estado" class="form-select"><option value="">Todos</option>
+    {% for k, v in Compra.ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('estado') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Fecha</th><th>Proveedor</th><th>Documento</th><th class="text-end">Total</th><th>Estado</th></tr></thead>
+  <tbody>{% for c in pag.items %}
+    <tr class="{{ 'text-muted' if c.estado == 'anulada' }}"><td><a href="{{ url_for('compras.detalle', id=c.id) }}">{{ c.fecha|fecha }}</a></td><td>{{ c.proveedor.nombre }}</td>
+      <td>{{ Compra.TIPOS_DOCUMENTO[c.tipo_documento] }} {{ c.numero_documento or '' }}</td><td class="text-end">{{ c.total|dinero }}</td>
+      <td><span class="badge text-bg-{{ 'secondary' if c.estado == 'anulada' else 'success' }}">{{ Compra.ESTADOS[c.estado] }}</span></td></tr>
+  {% else %}{{ vacio(columnas=5) }}{% endfor %}</tbody></table></div></div>
+{{ paginacion(pag, 'compras.listado') }}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}{{ proveedor.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('compras.proveedores') }}">Proveedores</a></li><li class="breadcrumb-item active">{{ proveedor.nombre }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(proveedor.nombre, proveedor.documento or None, 'truck') %}
+  {% if puede('compras.editar') %}<a href="{{ url_for('compras.proveedor_editar', id=proveedor.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+{% endcall %}
+<div class="card mb-3"><div class="card-body small"><strong>NRC:</strong> {{ proveedor.nrc or '—' }} · <strong>Contacto:</strong> {{ proveedor.contacto_nombre or '—' }} · {{ proveedor.telefono or '—' }} · {{ proveedor.correo or '—' }}<br>{{ proveedor.direccion or '' }}{% if proveedor.notas %}<br>{{ proveedor.notas }}{% endif %}</div></div>
+<div class="card"><div class="card-header bg-white"><strong>Últimas compras</strong></div><table class="table mb-0"><thead><tr><th>Fecha</th><th>Documento</th><th class="text-end">Total</th><th>Estado</th></tr></thead><tbody>
+{% for c in compras %}<tr><td><a href="{{ url_for('compras.detalle', id=c.id) }}">{{ c.fecha|fecha }}</a></td><td>{{ Compra.TIPOS_DOCUMENTO[c.tipo_documento] }} {{ c.numero_documento or '' }}</td><td class="text-end">{{ c.total|dinero }}</td><td>{{ Compra.ESTADOS[c.estado] }}</td></tr>
+{% else %}<tr><td colspan="4" class="text-muted text-center py-3">Sin compras.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

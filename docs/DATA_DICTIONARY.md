@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `680da370adce`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `b8b1099fd4d9`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -21,12 +21,17 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`auditoria`](#auditoria) | auditoria | empresa | sí | no | 11 |
 | [`alertas`](#alertas) | automatizacion | empresa | no | no | 14 |
 | [`clientes`](#clientes) | clientes | empresa | sí | sí | 16 |
+| [`compra_lineas`](#compra_lineas) | compras | heredada | sí | no | 11 |
+| [`compras`](#compras) | compras | sucursal | sí | sí | 19 |
 | [`bodegas`](#bodegas) | empresas | sucursal | sí | sí | 8 |
 | [`empresas`](#empresas) | empresas | global | sí | sí | 16 |
 | [`puntos_venta`](#puntos_venta) | empresas | sucursal | sí | sí | 12 |
 | [`sucursales`](#sucursales) | empresas | empresa | sí | sí | 13 |
+| [`existencias`](#existencias) | inventario | sucursal | no | no | 6 |
 | [`inventario_items`](#inventario_items) | inventario | empresa | sí | sí | 13 |
 | [`inventario_movimientos`](#inventario_movimientos) | inventario | sucursal | sí | no | 11 |
+| [`lotes`](#lotes) | inventario | empresa | sí | sí | 8 |
+| [`movimientos_inventario`](#movimientos_inventario) | inventario | sucursal | sí | no | 14 |
 | [`conductores`](#conductores) | logistica | empresa | sí | sí | 14 |
 | [`incidencias`](#incidencias) | logistica | empresa | sí | sí | 20 |
 | [`mantenimiento_repuestos`](#mantenimiento_repuestos) | logistica | heredada | sí | no | 7 |
@@ -43,6 +48,7 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`presentaciones`](#presentaciones) | productos | heredada | sí | sí | 12 |
 | [`productos`](#productos) | productos | empresa | sí | sí | 20 |
 | [`unidades_medida`](#unidades_medida) | productos | global | sí | no | 8 |
+| [`proveedores`](#proveedores) | proveedores | empresa | sí | sí | 14 |
 | [`roles`](#roles) | seguridad | empresa | sí | sí | 9 |
 | [`usuarios`](#usuarios) | seguridad | global | sí | sí | 15 |
 | [`claves_idempotencia`](#claves_idempotencia) | sincronizacion | empresa | no | no | 8 |
@@ -213,6 +219,71 @@ Alerta interna. ``clave`` identifica la condición que la origina para no duplic
 
 ---
 
+## compra_lineas
+
+**Modelo:** `CompraLinea` · **Dominio:** compras · **Alcance:** heredada (cabecera `compras`)  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `compra_id` | INTEGER | NN · I · FK → `compras.id` |  |
+| `producto_id` | INTEGER | NN · I · FK → `productos.id` |  |
+| `presentacion_id` | INTEGER | FK → `presentaciones.id` |  |
+| `descripcion` | STRING(220) | NN |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `factor` | Decimal(9) → BIGINT ×10^9 | NN |  |
+| `costo_unitario` | Decimal(4) → BIGINT ×10^4 | NN |  |
+| `total` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `lote_id` | INTEGER | FK → `lotes.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_compra_lineas_cantidad_positiva`: `cantidad > 0`
+- `ck_compra_lineas_factor_positivo`: `factor > 0`
+- `ck_compra_lineas_importes_no_negativos`: `costo_unitario >= 0 AND total >= 0`
+
+---
+
+## compras
+
+**Modelo:** `Compra` · **Dominio:** compras · **Alcance:** sucursal  
+Recepción de mercadería de un proveedor; al registrarse genera las entradas de inventario.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `proveedor_id` | INTEGER | NN · FK → `proveedores.id` |  |
+| `bodega_id` | INTEGER | NN · FK → `bodegas.id` |  |
+| `tipo_documento` | STRING(15) | NN | `'ccf'` |
+| `numero_documento` | STRING(60) |  |  |
+| `fecha` | DATE | NN · I |  |
+| `subtotal` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `iva` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `total` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `estado` | STRING(12) | NN | `'registrada'` |
+| `observaciones` | TEXT |  |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `anulada_en` | DATETIME |  |  |
+| `anulada_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `motivo_anulacion` | STRING(255) |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_compras_estado_valido`: `estado IN ('anulada', 'registrada')`
+- `ck_compras_importes_no_negativos`: `subtotal >= 0 AND iva >= 0 AND total >= 0`
+- `ck_compras_tipo_documento_valido`: `tipo_documento IN ('ccf', 'factura', 'nota_remision', 'sin_documento')`
+
+**Índices compuestos**
+
+- `ix_compras_proveedor_documento`: (proveedor_id, numero_documento)
+
+---
+
 ## bodegas
 
 **Modelo:** `Bodega` · **Dominio:** empresas · **Alcance:** sucursal  
@@ -319,6 +390,34 @@ Caja o terminal de venta. Numera sus propios documentos.
 
 ---
 
+## existencias
+
+**Modelo:** `Existencia` · **Dominio:** inventario · **Alcance:** sucursal  
+Saldo derivado del kardex por producto, bodega y lote (sin lote: ``lote_id`` nulo).
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `producto_id` | INTEGER | NN · I · FK → `productos.id` |  |
+| `bodega_id` | INTEGER | NN · I · FK → `bodegas.id` |  |
+| `lote_id` | INTEGER | FK → `lotes.id` |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN | `Decimal('0')` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_existencias_cantidad_no_negativa`: `cantidad >= 0`
+
+**Únicos compuestos**
+
+- `uq_existencias_producto_bodega_lote`: (producto_id, bodega_id, lote_id)
+
+**Índices compuestos**
+
+- `uq_existencias_sin_lote`: (producto_id, bodega_id)
+
+---
+
 ## inventario_items
 
 **Modelo:** `InventarioItem` · **Dominio:** inventario · **Alcance:** empresa  
@@ -374,6 +473,65 @@ Kardex: solo inserción. La existencia del artículo es la suma de sus movimient
 - `ck_inventario_movimientos_resultante_no_negativo`: `stock_resultante >= 0`
 - `ck_inventario_movimientos_salida_negativa`: `tipo <> 'salida' OR cantidad < 0`
 - `ck_inventario_movimientos_tipo_valido`: `tipo IN ('ajuste', 'entrada', 'salida')`
+
+---
+
+## lotes
+
+**Modelo:** `Lote` · **Dominio:** inventario · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `producto_id` | INTEGER | NN · I · FK → `productos.id` |  |
+| `numero` | STRING(40) | NN |  |
+| `vencimiento` | DATE | I |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Únicos compuestos**
+
+- `uq_lotes_producto_numero`: (producto_id, numero)
+
+---
+
+## movimientos_inventario
+
+**Modelo:** `MovimientoInventario` · **Dominio:** inventario · **Alcance:** sucursal  
+Kardex comercial: solo inserción. Cantidad con signo, en unidad base.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `fecha` | DATETIME | NN | `ahora()` |
+| `tipo` | STRING(20) | NN |  |
+| `producto_id` | INTEGER | NN · FK → `productos.id` |  |
+| `bodega_id` | INTEGER | NN · I · FK → `bodegas.id` |  |
+| `lote_id` | INTEGER | I · FK → `lotes.id` |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `existencia_resultante` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `costo_unitario` | Decimal(4) → BIGINT ×10^4 | NN | `Decimal('0')` |
+| `documento_tipo` | STRING(20) |  |  |
+| `documento_id` | INTEGER |  |  |
+| `motivo` | STRING(255) | NN |  |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_movimientos_inventario_cantidad_no_cero`: `cantidad <> 0`
+- `ck_movimientos_inventario_costo_no_negativo`: `costo_unitario >= 0`
+- `ck_movimientos_inventario_entrada_positiva`: `tipo NOT IN ('ajuste_entrada', 'anulacion_venta', 'compra', 'inventario_inicial') OR cantidad > 0`
+- `ck_movimientos_inventario_resultante_no_negativa`: `existencia_resultante >= 0`
+- `ck_movimientos_inventario_salida_negativa`: `tipo NOT IN ('ajuste_salida', 'anulacion_compra', 'venta') OR cantidad < 0`
+- `ck_movimientos_inventario_tipo_valido`: `tipo IN ('ajuste_entrada', 'ajuste_salida', 'anulacion_compra', 'anulacion_venta', 'compra', 'inventario_inicial', 'venta')`
+
+**Índices compuestos**
+
+- `ix_movimientos_inventario_documento`: (documento_tipo, documento_id)
+- `ix_movimientos_inventario_producto_fecha`: (producto_id, fecha)
 
 ---
 
@@ -810,6 +968,29 @@ Dirección concreta usada como origen o destino de servicios.
 
 - `ck_unidades_medida_factor_positivo`: `factor_base > 0`
 - `ck_unidades_medida_magnitud_valido`: `magnitud IN ('conteo', 'longitud', 'masa', 'superficie', 'volumen')`
+
+---
+
+## proveedores
+
+**Modelo:** `Proveedor` · **Dominio:** proveedores · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(150) | NN · I |  |
+| `documento` | STRING(30) | U |  |
+| `nrc` | STRING(30) |  |  |
+| `contacto_nombre` | STRING(120) |  |  |
+| `telefono` | STRING(30) |  |  |
+| `correo` | STRING(150) |  |  |
+| `direccion` | STRING(255) |  |  |
+| `notas` | TEXT |  |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
 
 ---
 

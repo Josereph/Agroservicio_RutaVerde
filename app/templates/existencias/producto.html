@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Existencias · {{ producto.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('existencias.listado') }}">Existencias</a></li>
+<li class="breadcrumb-item active">{{ producto.nombre }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(producto.nombre, producto.sku ~ ' · existencia total ' ~ total|numero(3) ~ ' ' ~ producto.unidad_base.codigo, 'boxes') %}
+  {% if puede('productos.ver') %}<a href="{{ url_for('productos.detalle', id=producto.id) }}" class="btn btn-outline-secondary"><i class="bi bi-basket"></i> Ficha del producto</a>{% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>Existencia por bodega{{ ' y lote' if producto.controla_lote }}</strong></div>
+      <table class="table mb-0"><thead><tr><th>Bodega</th>{% if producto.controla_lote %}<th>Lote</th><th>Vence</th>{% endif %}<th class="text-end">Cantidad</th></tr></thead><tbody>
+      {% for f in filas %}<tr class="{{ 'table-danger' if f.lote and f.lote.vencido }}"><td>{{ f.bodega.nombre }}</td>{% if producto.controla_lote %}<td>{{ f.lote.numero if f.lote else '—' }}</td><td>{{ f.lote.vencimiento|fecha if f.lote and f.lote.vencimiento else '—' }}{% if f.lote and f.lote.vencido %} <span class="badge text-bg-danger">Vencido</span>{% endif %}</td>{% endif %}
+        <td class="text-end">{{ f.cantidad|numero(3) }} {{ producto.unidad_base.codigo }}</td></tr>
+      {% else %}<tr><td colspan="4" class="text-muted text-center py-3">Sin existencia.</td></tr>{% endfor %}
+      </tbody></table></div>
+    <div class="card"><div class="card-header bg-white"><strong>Kardex</strong> <span class="text-muted small">(últimos 200 movimientos)</span></div>
+      <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Detalle</th><th class="text-end">Cantidad</th><th class="text-end">Saldo</th><th class="text-end">Costo</th></tr></thead><tbody>
+      {% for m in kardex %}<tr><td class="text-nowrap">{{ m.fecha|fecha(true) }}</td><td>{{ Movimiento.TIPOS[m.tipo] }}</td>
+        <td class="small">{{ m.motivo }}{% if m.lote %} · lote {{ m.lote.numero }}{% endif %} · {{ m.bodega.nombre }}{% if m.usuario %} · {{ m.usuario.username }}{% endif %}</td>
+        <td class="text-end {{ 'text-success' if m.cantidad > 0 else 'text-danger' }}">{{ m.cantidad|numero(3) }}</td><td class="text-end">{{ m.existencia_resultante|numero(3) }}</td><td class="text-end">{{ m.costo_unitario|numero(4) }}</td></tr>
+      {% else %}<tr><td colspan="6" class="text-muted text-center py-3">Sin movimientos.</td></tr>{% endfor %}
+      </tbody></table></div></div>
+  </div>
+  <div class="col-lg-5">
+    {% if puede('existencias.ajustar') %}
+    {% macro campos_lote() %}
+      {% if producto.controla_lote %}
+      <div class="col-md-6"><label class="form-label small">Lote</label><input name="lote" class="form-control" maxlength="40" list="lotes-{{ producto.id }}" required></div>
+      <div class="col-md-6"><label class="form-label small">Vence</label><input name="vencimiento" type="date" class="form-control" {{ 'required' if producto.controla_vencimiento }}></div>
+      {% endif %}
+    {% endmacro %}
+    <datalist id="lotes-{{ producto.id }}">{% for l in lotes %}<option value="{{ l.numero }}">{% endfor %}</datalist>
+    {% if not con_movimientos %}
+    <form method="post" action="{{ url_for('existencias.registrar', id=producto.id, operacion='inicial') }}" class="card mb-3"><div class="card-body">
+      <h2 class="h6"><i class="bi bi-box-arrow-in-down"></i> Inventario inicial</h2>
+      <p class="small text-muted">Existencia con la que empiezas a usar el sistema, en {{ producto.unidad_base.nombre|lower }} ({{ producto.unidad_base.codigo }}).</p>
+      {{ csrf() }}
+      <div class="row g-2">
+        <div class="col-md-6"><label class="form-label small">Bodega</label><select name="bodega_id" class="form-select">{% for b in bodegas %}<option value="{{ b.id }}">{{ b.nombre }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label small">Cantidad ({{ producto.unidad_base.codigo }})</label><input name="cantidad" inputmode="decimal" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label small">Costo por {{ producto.unidad_base.codigo }} (sin IVA)</label><input name="costo" inputmode="decimal" class="form-control" required></div>
+        {{ campos_lote() }}
+      </div>
+      <button class="btn btn-success mt-3"><i class="bi bi-check-lg"></i> Registrar</button>
+    </div></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('existencias.registrar', id=producto.id, operacion='ajuste') }}" class="card" data-confirmar="¿Ajustar la existencia a la cantidad contada?"><div class="card-body">
+      <h2 class="h6"><i class="bi bi-clipboard-check"></i> Ajuste por conteo físico</h2>
+      <p class="small text-muted">Escribe lo que contaste; el sistema registra la diferencia como entrada o salida.</p>
+      {{ csrf() }}
+      <div class="row g-2">
+        <div class="col-md-6"><label class="form-label small">Bodega</label><select name="bodega_id" class="form-select">{% for b in bodegas %}<option value="{{ b.id }}">{{ b.nombre }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label small">Cantidad contada ({{ producto.unidad_base.codigo }})</label><input name="cantidad" inputmode="decimal" class="form-control" required></div>
+        {{ campos_lote() }}
+        <div class="col-12"><label class="form-label small">Motivo</label><input name="motivo" class="form-control" maxlength="200" required placeholder="Conteo mensual, merma, producto dañado…"></div>
+      </div>
+      <button class="btn btn-primary mt-3"><i class="bi bi-check-lg"></i> Ajustar</button>
+    </div></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

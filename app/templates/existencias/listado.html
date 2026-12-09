@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Existencias{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Existencias</li>{% endblock %}
+{% block content %}
+{% call encabezado('Existencias', 'Inventario de mercadería por producto (en su unidad de control)', 'boxes') %}
+  <a href="{{ url_for('existencias.vencimientos') }}" class="btn btn-outline-warning"><i class="bi bi-calendar-x"></i> Vencimientos{% if por_vencer %} <span class="badge text-bg-warning">{{ por_vencer }}</span>{% endif %}</a>
+{% endcall %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">Valor del inventario (costo, sin IVA)</div><div class="fs-4 fw-semibold">{{ valor|dinero }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">Productos en o bajo el mínimo</div><div class="fs-4 fw-semibold {{ 'text-danger' if bajos }}">{{ bajos }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">Lotes que vencen en 30 días</div><div class="fs-4 fw-semibold {{ 'text-warning' if por_vencer }}">{{ por_vencer }}</div></div></div></div>
+</div>
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-5"><label class="form-label small" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Nombre, código o código de barras" autofocus></div>
+  <div class="col-md-3"><label class="form-label small" for="f-c">Categoría</label><select id="f-c" name="categoria" class="form-select"><option value="">Todas</option>
+    {% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if request.args.get('categoria')|int == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><div class="form-check"><input class="form-check-input" type="checkbox" name="bajo" value="1" id="bajo" {{ 'checked' if request.args.get('bajo') == '1' }}><label class="form-check-label small" for="bajo">Solo bajo mínimo</label></div></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Código</th><th>Producto</th><th class="text-end">Existencia</th><th class="text-end">Mínimo</th><th class="text-end">Costo promedio</th><th class="text-end">Valor</th></tr></thead>
+  <tbody>
+  {% for p in pag.items %}{% set e = totales.get(p.id, 0) %}
+    <tr class="{{ 'table-warning' if p.existencia_minima > 0 and e <= p.existencia_minima }}"><td><a href="{{ url_for('existencias.producto', id=p.id) }}">{{ p.sku }}</a></td><td>{{ p.nombre }}</td>
+      <td class="text-end">{{ e|numero(3) }} {{ p.unidad_base.codigo }}</td><td class="text-end">{{ p.existencia_minima|numero(3) }}</td>
+      <td class="text-end">{{ p.costo_promedio|numero(4) }}</td><td class="text-end">{{ (e * p.costo_promedio)|dinero }}</td></tr>
+  {% else %}{{ vacio(columnas=6) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'existencias.listado') }}
+{% endblock %}

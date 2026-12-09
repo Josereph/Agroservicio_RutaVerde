@@ -43,6 +43,8 @@ MODULOS: tuple[ModuloWeb, ...] = (
     ModuloWeb('auth', 'seguridad', 'Inicio de sesión, instalación inicial y cambio de contraseña'),
     ModuloWeb('panel', 'reportes', 'Panel principal con indicadores del día'),
     ModuloWeb('productos', 'productos', 'Catálogo de productos, presentaciones y precios'),
+    ModuloWeb('existencias', 'inventario', 'Existencias, lotes, kardex, inventario inicial y ajustes'),
+    ModuloWeb('compras', 'compras', 'Compras a proveedores'),
     ModuloWeb('clientes', 'clientes', 'Clientes (CRM básico)'),
     ModuloWeb('ubicaciones', 'logistica', 'Ubicaciones operativas y catálogo geográfico'),
     ModuloWeb('flota', 'logistica', 'Vehículos y conductores'),
@@ -64,6 +66,8 @@ MENU: tuple[SeccionMenu, ...] = (
     )),
     SeccionMenu('Comercial', (
         EntradaMenu('productos.listado', 'basket', 'Productos', 'productos.', 'productos.ver'),
+        EntradaMenu('existencias.listado', 'boxes', 'Existencias', 'existencias.', 'existencias.ver'),
+        EntradaMenu('compras.listado', 'cart-plus', 'Compras', 'compras.', 'compras.ver'),
     )),
     SeccionMenu('Operación logística', (
         EntradaMenu('servicios.listado', 'truck', 'Servicios', 'servicios.', 'servicios.ver'),

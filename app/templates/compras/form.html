@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Registrar compra{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('compras.listado') }}">Compras</a></li>
+<li class="breadcrumb-item active">Registrar</li>{% endblock %}
+{% block content %}
+{{ encabezado('Registrar compra', 'La mercadería entra al inventario al guardar', 'cart-plus') }}
+{% if not proveedores %}<div class="alert alert-warning">Primero <a href="{{ url_for('compras.proveedor_nuevo') }}">registra un proveedor</a>.</div>{% endif %}
+<form method="post" id="form-compra" novalidate data-confirmar="¿Registrar la compra? La mercadería entrará al inventario.">
+  {{ csrf() }}
+  <div class="card mb-3"><div class="card-body row g-3">
+    <div class="col-md-4"><label class="form-label" for="proveedor_id">Proveedor <span class="text-danger">*</span></label>
+      <select id="proveedor_id" name="proveedor_id" class="form-select" required><option value="">—</option>{% for p in proveedores %}<option value="{{ p.id }}" {{ 'selected' if request.form.get('proveedor_id')|int == p.id }}>{{ p.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label" for="tipo_documento">Documento</label>
+      <select id="tipo_documento" name="tipo_documento" class="form-select">{% for k, v in Compra.TIPOS_DOCUMENTO.items() %}<option value="{{ k }}" {{ 'selected' if request.form.get('tipo_documento') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label" for="numero_documento">Número</label><input id="numero_documento" name="numero_documento" value="{{ request.form.get('numero_documento','') }}" class="form-control" maxlength="60"></div>
+    <div class="col-md-2"><label class="form-label" for="fecha">Fecha</label><input id="fecha" name="fecha" type="date" value="{{ request.form.get('fecha') or hoy.isoformat() }}" max="{{ hoy.isoformat() }}" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label" for="bodega_id">Recibe en</label>
+      <select id="bodega_id" name="bodega_id" class="form-select">{% for b in bodegas %}<option value="{{ b.id }}">{{ b.sucursal.nombre }} · {{ b.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-8"><label class="form-label" for="observaciones">Observaciones</label><input id="observaciones" name="observaciones" value="{{ request.form.get('observaciones','') }}" class="form-control" maxlength="500"></div>
+  </div></div>
+  <div class="card mb-3"><div class="card-header bg-white">
+    <label class="form-label mb-1" for="buscar-producto"><strong>Agregar producto</strong> <span class="text-muted small">(nombre, código o código de barras)</span></label>
+    <input id="buscar-producto" class="form-control" autocomplete="off" data-url="{{ url_for('productos.buscar') }}">
+    <div id="resultados" class="list-group position-absolute shadow" style="z-index: 10; max-width: 40rem;"></div>
+  </div>
+  <div class="table-responsive"><table class="table mb-0" id="lineas"><thead><tr><th>Producto</th><th style="width:8rem">Cantidad</th><th style="width:9rem">Costo unit. sin IVA</th><th style="width:9rem">Lote</th><th style="width:10rem">Vence</th><th class="text-end" style="width:8rem">Total</th><th></th></tr></thead>
+    <tbody></tbody>
+    <tfoot><tr><th colspan="5" class="text-end">Subtotal sin IVA</th><th class="text-end" id="subtotal">$0.00</th><th></th></tr></tfoot></table></div>
+  </div>
+  <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Registrar compra</button>
+  <a href="{{ url_for('compras.listado') }}" class="btn btn-outline-secondary">Cancelar</a>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/compras.js') }}"></script>{% endblock %}

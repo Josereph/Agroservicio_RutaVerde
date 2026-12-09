@@ -272,6 +272,58 @@ erDiagram
     }
 ```
 
+### 1.6 Inventario comercial y compras (H3)
+
+Existencia por (producto, bodega, lote) en unidad base; el kardex (`movimientos_inventario`) es de solo
+inserción y guarda la existencia resultante. `CHECK cantidad >= 0` y un `UPDATE` condicional impiden
+existencias negativas; un índice único parcial cubre las filas sin lote.
+
+```mermaid
+erDiagram
+    productos ||--o{ lotes : "producto_id"
+    bodegas ||--o{ existencias : "bodega_id"
+    lotes |o--o{ existencias : "lote_id"
+    productos ||--o{ existencias : "producto_id"
+    bodegas ||--o{ movimientos_inventario : "bodega_id"
+    lotes |o--o{ movimientos_inventario : "lote_id"
+    productos ||--o{ movimientos_inventario : "producto_id"
+    usuarios |o--o{ movimientos_inventario : "usuario_id"
+    usuarios |o--o{ compras : "anulada_por_id"
+    bodegas ||--o{ compras : "bodega_id"
+    proveedores ||--o{ compras : "proveedor_id"
+    usuarios |o--o{ compras : "usuario_id"
+    compras ||--o{ compra_lineas : "compra_id"
+    lotes |o--o{ compra_lineas : "lote_id"
+    presentaciones |o--o{ compra_lineas : "presentacion_id"
+    productos ||--o{ compra_lineas : "producto_id"
+
+    existencias {
+        int id PK
+        int producto_id FK "UK con bodega y lote"
+        int bodega_id FK
+        int lote_id FK "NULL = sin lote (índice parcial)"
+        decimal cantidad "Cantidad >= 0"
+    }
+    movimientos_inventario {
+        int id PK
+        string uuid UK
+        string tipo "entradas > 0, salidas < 0"
+        decimal cantidad
+        decimal existencia_resultante ">= 0"
+        decimal costo_unitario "por unidad base, sin IVA"
+        string documento_tipo
+        int documento_id
+    }
+    compras {
+        int id PK
+        string uuid UK
+        string tipo_documento "ccf | factura | nota_remision | sin_documento"
+        string numero_documento
+        decimal total
+        string estado "registrada | anulada"
+    }
+```
+
 <!-- implementado:fin -->
 
 ## 2. Cardinalidades clave (implementado)

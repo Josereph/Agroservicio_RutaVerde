@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Compra {{ compra.numero_documento or compra.id }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('compras.listado') }}">Compras</a></li>
+<li class="breadcrumb-item active">{{ compra.numero_documento or compra.id }}</li>{% endblock %}
+{% block content %}
+{{ encabezado(Compra.TIPOS_DOCUMENTO[compra.tipo_documento] ~ ' ' ~ (compra.numero_documento or ''), compra.proveedor.nombre ~ ' · ' ~ compra.fecha|fecha, 'cart-plus') }}
+{% if compra.estado == 'anulada' %}<div class="alert alert-secondary">Anulada el {{ compra.anulada_en|fecha(true) }} por {{ compra.anulada_por.username }}: {{ compra.motivo_anulacion }}</div>{% endif %}
+<div class="card mb-3"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Producto</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo unit.</th><th class="text-end">Total</th></tr></thead>
+  <tbody>{% for l in compra.lineas %}<tr><td>{{ l.descripcion }}</td><td>{% if l.lote %}{{ l.lote.numero }}{% if l.lote.vencimiento %} · vence {{ l.lote.vencimiento|fecha }}{% endif %}{% else %}—{% endif %}</td>
+    <td class="text-end">{{ l.cantidad|numero(3) }}</td><td class="text-end">{{ l.costo_unitario|numero(4) }}</td><td class="text-end">{{ l.total|dinero }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="4" class="text-end">Subtotal</th><th class="text-end">{{ compra.subtotal|dinero }}</th></tr>
+    <tr><th colspan="4" class="text-end">IVA (crédito fiscal)</th><th class="text-end">{{ compra.iva|dinero }}</th></tr>
+    <tr><th colspan="4" class="text-end">Total</th><th class="text-end">{{ compra.total|dinero }}</th></tr></tfoot>
+</table></div></div>
+<p class="small text-muted">Recibida en {{ compra.bodega.nombre }} · registrada por {{ compra.usuario.username if compra.usuario else '—' }} · {{ compra.creado_en|fecha(true) }}{% if compra.observaciones %} · {{ compra.observaciones }}{% endif %}</p>
+{% if compra.estado == 'registrada' and puede('compras.anular') %}
+<form method="post" action="{{ url_for('compras.anular', id=compra.id) }}" class="card" data-confirmar="¿Anular la compra? Se retirará la mercadería del inventario."><div class="card-body row g-2 align-items-end">
+  {{ csrf() }}
+  <div class="col-md-9"><label class="form-label" for="motivo">Motivo de la anulación</label><input id="motivo" name="motivo" class="form-control" maxlength="200" required></div>
+  <div class="col-md-3 d-grid"><button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Anular compra</button></div>
+</div></form>
+{% endif %}
+{% endblock %}

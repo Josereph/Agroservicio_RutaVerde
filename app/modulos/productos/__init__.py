@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
@@ -10,6 +10,7 @@ from app.modulos.productos.forms import NombreForm, NuevoProductoForm, Presentac
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
+from app.services import existencias as svc_existencias
 from app.services import productos as svc
 
 bp = Blueprint('productos', __name__, url_prefix='/productos')
@@ -59,7 +60,26 @@ def listado():
         consulta = consulta.filter(Producto.activo.is_(True))
     pag = paginar(consulta.order_by(Producto.nombre))
     categorias = CategoriaProducto.query.order_by(CategoriaProducto.nombre).all()
-    return render_template('productos/listado.html', pag=pag, Producto=Producto, categorias=categorias)
+    extra = {}
+    if current_user.puede('existencias.ver'):
+        extra['existencias'] = svc_existencias.por_producto([p.id for p in pag.items])
+    return render_template('productos/listado.html', pag=pag, Producto=Producto, categorias=categorias, **extra)
+
+
+def presentacion_json(p: Presentacion) -> dict:
+    producto = p.producto
+    return {'id': p.id, 'producto_id': producto.id, 'sku': producto.sku, 'producto': producto.nombre,
+            'presentacion': p.nombre, 'descripcion': p.descripcion, 'factor': str(p.factor.normalize()),
+            'precio': str(p.precio), 'impuesto': producto.impuesto, 'unidad': producto.unidad_base.codigo,
+            'controla_lote': producto.controla_lote, 'controla_vencimiento': producto.controla_vencimiento,
+            'costo_presentacion': str((producto.costo_promedio * p.factor).quantize(Decimal('0.0001')))}
+
+
+@bp.route('/buscar')
+@permiso_requerido('productos.ver')
+def buscar():
+    """Presentaciones activas que coinciden con ``q`` (código de barras, SKU o nombre), en JSON."""
+    return jsonify([presentacion_json(p) for p in svc.buscar(request.args.get('q', ''), limite=15)])
 
 
 @bp.route('/nuevo', methods=['GET', 'POST'])
@@ -114,8 +134,9 @@ def editar(id):
 @permiso_requerido('productos.ver')
 def detalle(id):
     producto = obtener_o_404(Producto, id)
+    existencia = svc_existencias.disponible(producto) if current_user.puede('existencias.ver') else None
     return render_template('productos/detalle.html', producto=producto, Producto=Producto,
-                           desglose=svc.desglose_iva)
+                           desglose=svc.desglose_iva, existencia=existencia)
 
 
 def _guardar_presentacion(producto, presentacion=None):

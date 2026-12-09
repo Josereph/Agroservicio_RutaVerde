@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ proveedor.nombre if proveedor else 'Nuevo proveedor' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('compras.proveedores') }}">Proveedores</a></li><li class="breadcrumb-item active">{{ proveedor.nombre if proveedor else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar proveedor' if proveedor else 'Nuevo proveedor', None, 'truck') }}
+<form method="post" novalidate class="card"><div class="card-body">{{ form.hidden_tag() }}
+  <div class="row g-3">
+    {{ campo(form.nombre, 'col-md-8') }}{{ campo(form.documento, 'col-md-4') }}
+    {{ campo(form.nrc, 'col-md-4') }}{{ campo(form.contacto_nombre, 'col-md-4') }}{{ campo(form.telefono, 'col-md-4') }}
+    {{ campo(form.correo, 'col-md-6') }}{{ campo(form.direccion, 'col-md-6') }}
+    {{ campo(form.notas, 'col-12', rows=2) }}{{ campo(form.activo, 'col-12') }}
+  </div></div>
+  <div class="card-footer bg-white d-flex gap-2"><button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('compras.proveedor', id=proveedor.id) if proveedor else url_for('compras.proveedores') }}" class="btn btn-outline-secondary">Cancelar</a></div>
+</form>
+{% endblock %}

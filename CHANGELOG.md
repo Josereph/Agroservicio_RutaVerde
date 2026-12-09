@@ -1,5 +1,21 @@
 # Changelog
 
+## [Sin publicar] — H3: inventario comercial y compras (rama `ERP_Desarrollo`)
+
+### Agregado
+- Tablas `proveedores`, `lotes`, `existencias`, `movimientos_inventario`, `compras`, `compra_lineas`
+  (migración `b8b1099fd4d9`).
+- Existencia por producto, bodega y lote en unidad base. Nunca negativa: `CHECK` en la base y `UPDATE`
+  condicional en el servicio. Índice único parcial para las filas sin lote.
+- Kardex de solo inserción con existencia resultante y costo; costo promedio ponderado por producto.
+- Salidas por FEFO; los lotes vencidos no se venden. Inventario inicial, ajustes por conteo con motivo, alertas
+  de bajo mínimo y por vencer.
+- Módulos web *Existencias* (`existencias.ver` / `existencias.ajustar`) y *Compras*
+  (`compras.ver` / `compras.editar` / `compras.anular`) con proveedores.
+- Las compras registran el crédito fiscal (IVA 13 %) solo en CCF. La anulación revierte las existencias y el
+  costo, y se rechaza si la mercadería ya salió.
+- Existencia y costo promedio en el listado y la ficha de productos.
+
 ## [Sin publicar] — H2: catálogo de productos (rama `ERP_Desarrollo`)
 
 ### Agregado

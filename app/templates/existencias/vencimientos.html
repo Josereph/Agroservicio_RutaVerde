@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}Vencimientos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('existencias.listado') }}">Existencias</a></li>
+<li class="breadcrumb-item active">Vencimientos</li>{% endblock %}
+{% block content %}
+{{ encabezado('Lotes vencidos y por vencer', 'Con existencia, que vencen en los próximos ' ~ dias ~ ' días', 'calendar-x') }}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-3"><label class="form-label small" for="dias">Días</label><select id="dias" name="dias" class="form-select">{% for d in [15, 30, 60, 90, 180] %}<option value="{{ d }}" {{ 'selected' if d == dias }}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Ver</button></div>
+</form>
+<div class="card"><table class="table mb-0"><thead><tr><th>Producto</th><th>Lote</th><th>Vence</th><th>Bodega</th><th class="text-end">Cantidad</th></tr></thead><tbody>
+{% for f in filas %}<tr class="{{ 'table-danger' if f.lote.vencimiento < hoy else 'table-warning' }}"><td><a href="{{ url_for('existencias.producto', id=f.producto_id) }}">{{ f.producto.nombre }}</a></td><td>{{ f.lote.numero }}</td>
+  <td>{{ f.lote.vencimiento|fecha }}{% if f.lote.vencimiento < hoy %} <span class="badge text-bg-danger">Vencido</span>{% else %} <span class="small text-muted">({{ (f.lote.vencimiento - hoy).days }} días)</span>{% endif %}</td>
+  <td>{{ f.bodega.nombre }}</td><td class="text-end">{{ f.cantidad|numero(3) }} {{ f.producto.unidad_base.codigo }}</td></tr>
+{% else %}<tr><td colspan="5" class="text-center text-muted py-4">No hay lotes por vencer en ese plazo.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

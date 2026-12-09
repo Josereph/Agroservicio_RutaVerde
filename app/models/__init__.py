@@ -3,6 +3,7 @@ from app.models.catalogo import UnidadMedida
 from app.models.clientes import Cliente
 from app.models.configuracion import Configuracion
 from app.models.empresa import Bodega, Empresa, PuntoVenta, Sucursal
+from app.models.existencias import Compra, CompraLinea, Existencia, Lote, MovimientoInventario, Proveedor
 from app.models.flota import LICENCIAS, Conductor, TipoVehiculo, Vehiculo
 from app.models.operacion import (Archivo, Incidencia, InventarioItem, InventarioMovimiento,
                                   Mantenimiento, MantenimientoRepuesto)
@@ -14,8 +15,8 @@ from app.models.ubicaciones import Departamento, Municipio, Ubicacion
 from app.models.usuarios import Rol, Usuario
 
 __all__ = [
-    'Alerta', 'Archivo', 'Auditoria', 'Bodega', 'CategoriaProducto', 'ClaveIdempotencia', 'Cliente', 'Cobro', 'Conductor', 'Configuracion',
-    'Departamento', 'Empresa', 'EventoSalida', 'Gasto', 'Incidencia', 'Instalacion', 'InventarioItem', 'InventarioMovimiento',
-    'LICENCIAS', 'Mantenimiento', 'Marca', 'MantenimientoRepuesto', 'Municipio', 'NivelFragilidad', 'Presentacion', 'Producto', 'PuntoVenta', 'Rol', 'Servicio',
+    'Alerta', 'Archivo', 'Auditoria', 'Bodega', 'CategoriaProducto', 'ClaveIdempotencia', 'Cliente', 'Cobro', 'Compra', 'CompraLinea', 'Conductor', 'Configuracion',
+    'Departamento', 'Empresa', 'EventoSalida', 'Existencia', 'Gasto', 'Incidencia', 'Instalacion', 'InventarioItem', 'InventarioMovimiento',
+    'LICENCIAS', 'Lote', 'Mantenimiento', 'Marca', 'MovimientoInventario', 'MantenimientoRepuesto', 'Municipio', 'NivelFragilidad', 'Presentacion', 'Producto', 'Proveedor', 'PuntoVenta', 'Rol', 'Servicio',
     'ServicioEvento', 'Sucursal', 'TipoServicio', 'TipoVehiculo', 'Ubicacion', 'UnidadMedida', 'Usuario', 'Vehiculo',
 ]

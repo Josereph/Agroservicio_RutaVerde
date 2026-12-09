@@ -11,7 +11,7 @@ from decimal import Decimal
 from sqlalchemy import func, or_
 
 from app.extensions import db
-from app.models import CategoriaProducto, Marca, Presentacion, Producto, UnidadMedida
+from app.models import CategoriaProducto, Marca, MovimientoInventario, Presentacion, Producto, UnidadMedida
 from app.nucleo.errores import ReglaNegocioError
 from app.services import auditoria
 from app.utils.tipos import a_decimal
@@ -95,9 +95,11 @@ def _validar_producto(datos: dict, producto: Producto | None):
 def _tiene_movimientos(producto: Producto) -> bool:
     """Indica si el producto ya tiene movimientos de inventario comercial.
 
-    El inventario comercial llega en el hito H3; hasta entonces ningún producto tiene movimientos.
+    Lectura directa del kardex (sin pasar por el servicio de inventario, que depende de este dominio).
     """
-    return False
+    if producto.id is None:
+        return False
+    return db.session.query(MovimientoInventario.query.filter_by(producto_id=producto.id).exists()).scalar()
 
 
 def _validar_presentacion(datos: dict, producto: Producto, presentacion: Presentacion | None):
