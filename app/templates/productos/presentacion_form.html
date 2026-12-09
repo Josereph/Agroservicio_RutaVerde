@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}Presentación{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('productos.listado') }}">Productos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('productos.detalle', id=producto.id) }}">{{ producto.nombre }}</a></li>
+<li class="breadcrumb-item active">{{ presentacion.nombre if presentacion else 'Nueva presentación' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado(presentacion.nombre if presentacion else 'Nueva presentación', producto.nombre ~ ' · existencia controlada en ' ~ producto.unidad_base.nombre|lower, 'box') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.nombre, 'col-md-4') }}
+      {{ campo(form.factor, 'col-md-4', ayuda='Unidades de control (' ~ producto.unidad_base.codigo ~ ') que contiene.') }}
+      {{ campo(form.precio, 'col-md-4') }}
+      {{ campo(form.codigo_barras, 'col-md-6') }}
+      {{ campo(form.activo, 'col-md-6') }}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('productos.detalle', id=producto.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

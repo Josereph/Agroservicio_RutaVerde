@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Productos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Productos</li>{% endblock %}
+{% block content %}
+{% call encabezado('Productos', 'Catálogo de venta: presentaciones, precios y códigos de barra', 'basket') %}
+  <a href="{{ url_for('productos.catalogo', catalogo='categorias') }}" class="btn btn-outline-secondary"><i class="bi bi-tags"></i> Categorías</a>
+  <a href="{{ url_for('productos.catalogo', catalogo='marcas') }}" class="btn btn-outline-secondary"><i class="bi bi-award"></i> Marcas</a>
+  {% if puede('productos.editar') %}<a href="{{ url_for('productos.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo producto</a>{% endif %}
+{% endcall %}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-4"><label class="form-label small" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Nombre, código, ingrediente o código de barras" autofocus></div>
+  <div class="col-md-3"><label class="form-label small" for="f-c">Categoría</label><select id="f-c" name="categoria" class="form-select"><option value="">Todas</option>
+    {% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if request.args.get('categoria')|int == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small" for="f-t">Tipo</label><select id="f-t" name="tipo" class="form-select"><option value="">Todos</option>
+    {% for k, v in Producto.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('tipo') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="inactivos" value="1" id="inact" {{ 'checked' if request.args.get('inactivos') == '1' }}><label class="form-check-label small" for="inact">Inactivos</label></div></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Presentación principal</th><th class="text-end">Precio</th>{% if existencias is defined %}<th class="text-end">Existencia</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p in pag.items %}{% set pp = p.presentacion_principal %}
+    <tr><td><a href="{{ url_for('productos.detalle', id=p.id) }}">{{ p.sku }}</a></td>
+      <td>{{ p.nombre }}{% if p.marca %} <span class="text-muted small">· {{ p.marca.nombre }}</span>{% endif %}{% if not p.activo %} <span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+      <td>{{ p.categoria.nombre if p.categoria else '—' }}</td><td>{{ pp.nombre if pp else '—' }}</td>
+      <td class="text-end">{{ pp.precio|dinero if pp else '—' }}</td>
+      {% if existencias is defined %}<td class="text-end">{{ existencias.get(p.id, 0)|numero(3) }} {{ p.unidad_base.codigo }}</td>{% endif %}</tr>
+  {% else %}{{ vacio(columnas=6) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'productos.listado') }}
+{% endblock %}

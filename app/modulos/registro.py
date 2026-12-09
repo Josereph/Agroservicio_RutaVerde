@@ -42,6 +42,7 @@ class SeccionMenu:
 MODULOS: tuple[ModuloWeb, ...] = (
     ModuloWeb('auth', 'seguridad', 'Inicio de sesión, instalación inicial y cambio de contraseña'),
     ModuloWeb('panel', 'reportes', 'Panel principal con indicadores del día'),
+    ModuloWeb('productos', 'productos', 'Catálogo de productos, presentaciones y precios'),
     ModuloWeb('clientes', 'clientes', 'Clientes (CRM básico)'),
     ModuloWeb('ubicaciones', 'logistica', 'Ubicaciones operativas y catálogo geográfico'),
     ModuloWeb('flota', 'logistica', 'Vehículos y conductores'),
@@ -61,6 +62,9 @@ MENU: tuple[SeccionMenu, ...] = (
     SeccionMenu(None, (
         EntradaMenu('panel.inicio', 'speedometer2', 'Panel', 'panel.'),
     )),
+    SeccionMenu('Comercial', (
+        EntradaMenu('productos.listado', 'basket', 'Productos', 'productos.', 'productos.ver'),
+    )),
     SeccionMenu('Operación logística', (
         EntradaMenu('servicios.listado', 'truck', 'Servicios', 'servicios.', 'servicios.ver'),
         EntradaMenu('incidencias.listado', 'exclamation-octagon', 'Incidencias', 'incidencias.', 'incidencias.ver'),
@@ -73,7 +77,7 @@ MENU: tuple[SeccionMenu, ...] = (
         EntradaMenu('flota.conductores', 'person-badge', 'Conductores', 'flota.conductor', 'conductores.ver'),
         EntradaMenu('mantenimiento.listado', 'wrench-adjustable', 'Mantenimiento', 'mantenimiento.',
                     'mantenimiento.ver'),
-        EntradaMenu('inventario.listado', 'box-seam', 'Inventario', 'inventario.', 'inventario.ver'),
+        EntradaMenu('inventario.listado', 'box-seam', 'Repuestos de flota', 'inventario.', 'inventario.ver'),
     )),
     SeccionMenu('Control', (
         EntradaMenu('finanzas.inicio', 'cash-coin', 'Cobros y gastos', 'finanzas.', 'finanzas.ver'),

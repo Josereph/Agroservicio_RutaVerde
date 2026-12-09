@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ 'Editar producto' if producto else 'Nuevo producto' }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('productos.listado') }}">Productos</a></li>
+<li class="breadcrumb-item active">{{ producto.nombre if producto else 'Nuevo' }}</li>{% endblock %}
+{% block content %}
+{{ encabezado('Editar producto' if producto else 'Nuevo producto', None, 'basket') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {{ campo(form.nombre, 'col-md-8') }}
+      {{ campo(form.sku, 'col-md-4', ayuda='Vacío = se genera automáticamente.') }}
+      {{ campo(form.tipo, 'col-md-4') }}
+      {{ campo(form.categoria_id, 'col-md-4') }}
+      {{ campo(form.marca_id, 'col-md-4') }}
+      {{ campo(form.unidad_base_id, 'col-md-4', ayuda='Unidad más pequeña en que vendes o cuentas el producto (p. ej. libra).') }}
+      {{ campo(form.impuesto, 'col-md-4') }}
+      {{ campo(form.existencia_minima, 'col-md-4', ayuda='Por debajo de este valor se genera una alerta.') }}
+      {{ campo(form.ingrediente_activo, 'col-md-8') }}
+      {{ campo(form.registro_sanitario, 'col-md-4') }}
+      {{ campo(form.controla_lote, 'col-md-4') }}
+      {{ campo(form.controla_vencimiento, 'col-md-4') }}
+      {{ campo(form.activo, 'col-md-4') }}
+      {{ campo(form.descripcion, 'col-12', rows=2) }}
+    </div>
+    {% if not producto %}
+    <hr><h2 class="h6">Presentación principal</h2>
+    <div class="row g-3">
+      {{ campo(form.pres_nombre, 'col-md-3', ayuda='Saco 100 lb, Libra, Galón…') }}
+      {{ campo(form.pres_factor, 'col-md-3', ayuda='Cuántas unidades de control contiene (saco de 100 lb con control en libras = 100).') }}
+      {{ campo(form.pres_precio, 'col-md-3') }}
+      {{ campo(form.pres_codigo_barras, 'col-md-3') }}
+    </div>
+    {% endif %}
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ url_for('productos.detalle', id=producto.id) if producto else url_for('productos.listado') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

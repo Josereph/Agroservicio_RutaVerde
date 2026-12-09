@@ -1,5 +1,15 @@
 # Changelog
 
+## [Sin publicar] — H2: catálogo de productos (rama `ERP_Desarrollo`)
+
+### Agregado
+- Tablas `categorias_producto`, `marcas`, `productos`, `presentaciones` (migración `680da370adce`).
+- Existencia controlada en una unidad base por producto; presentaciones con factor exacto, código de barras
+  único y precio de venta con IVA incluido; desglose de IVA (13 %) con redondeo único.
+- Búsqueda para el punto de venta por código de barras, SKU, nombre o ingrediente activo.
+- Módulo web *Productos* (permisos `productos.ver` / `productos.editar`), categorías y marcas.
+- El inventario de flota se muestra en el menú como «Repuestos de flota».
+
 ## [Sin publicar] — H1: estructura empresarial (rama `ERP_Desarrollo`)
 
 ### Agregado

@@ -33,6 +33,8 @@ PERMISOS = {
     'mantenimiento.ver': 'Consultar mantenimientos',
     'mantenimiento.editar': 'Programar y registrar mantenimientos',
     'mantenimiento.liberar': 'Liberar vehículos tras un mantenimiento',
+    'productos.ver': 'Consultar productos y precios',
+    'productos.editar': 'Crear y editar productos, presentaciones y precios',
     'inventario.ver': 'Consultar inventario',
     'inventario.editar': 'Registrar artículos, entradas y salidas',
     'inventario.ajustar': 'Realizar ajustes de inventario',

@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `cfb46d7c3d5b`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `680da370adce`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -38,6 +38,10 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`tipos_vehiculo`](#tipos_vehiculo) | logistica | empresa | sí | sí | 7 |
 | [`ubicaciones`](#ubicaciones) | logistica | empresa | sí | sí | 13 |
 | [`vehiculos`](#vehiculos) | logistica | empresa | sí | sí | 22 |
+| [`categorias_producto`](#categorias_producto) | productos | empresa | sí | sí | 7 |
+| [`marcas`](#marcas) | productos | empresa | sí | sí | 7 |
+| [`presentaciones`](#presentaciones) | productos | heredada | sí | sí | 12 |
+| [`productos`](#productos) | productos | empresa | sí | sí | 20 |
 | [`unidades_medida`](#unidades_medida) | productos | global | sí | no | 8 |
 | [`roles`](#roles) | seguridad | empresa | sí | sí | 9 |
 | [`usuarios`](#usuarios) | seguridad | global | sí | sí | 15 |
@@ -685,6 +689,105 @@ Dirección concreta usada como origen o destino de servicios.
 - `ck_vehiculos_estado_valido`: `estado IN ('disponible', 'en_mantenimiento', 'en_servicio', 'fuera_de_servicio')`
 - `ck_vehiculos_km_no_negativo`: `km_actual >= 0`
 - `ck_vehiculos_volumen_positivo`: `volumen_m3 IS NULL OR volumen_m3 > 0`
+
+---
+
+## categorias_producto
+
+**Modelo:** `CategoriaProducto` · **Dominio:** productos · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(80) | NN · U |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+---
+
+## marcas
+
+**Modelo:** `Marca` · **Dominio:** productos · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre` | STRING(80) | NN · U |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+---
+
+## presentaciones
+
+**Modelo:** `Presentacion` · **Dominio:** productos · **Alcance:** heredada (cabecera `productos`)  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `producto_id` | INTEGER | NN · I · FK → `productos.id` |  |
+| `nombre` | STRING(60) | NN |  |
+| `factor` | Decimal(9) → BIGINT ×10^9 | NN | `Decimal('1')` |
+| `codigo_barras` | STRING(40) | U |  |
+| `precio` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `es_principal` | BOOLEAN | NN | `False` |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_presentaciones_factor_positivo`: `factor > 0`
+- `ck_presentaciones_precio_no_negativo`: `precio >= 0`
+
+**Únicos compuestos**
+
+- `uq_presentaciones_producto_nombre`: (producto_id, nombre)
+
+---
+
+## productos
+
+**Modelo:** `Producto` · **Dominio:** productos · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `sku` | STRING(30) | NN · U |  |
+| `nombre` | STRING(150) | NN · I |  |
+| `descripcion` | TEXT |  |  |
+| `tipo` | STRING(20) | NN | `'otro'` |
+| `categoria_id` | INTEGER | I · FK → `categorias_producto.id` |  |
+| `marca_id` | INTEGER | FK → `marcas.id` |  |
+| `unidad_base_id` | INTEGER | NN · FK → `unidades_medida.id` |  |
+| `ingrediente_activo` | STRING(200) |  |  |
+| `registro_sanitario` | STRING(60) |  |  |
+| `impuesto` | STRING(10) | NN | `'gravado'` |
+| `controla_lote` | BOOLEAN | NN | `False` |
+| `controla_vencimiento` | BOOLEAN | NN | `False` |
+| `existencia_minima` | Decimal(3) → BIGINT ×10^3 | NN | `Decimal('0')` |
+| `costo_promedio` | Decimal(4) → BIGINT ×10^4 | NN | `Decimal('0')` |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_productos_costo_no_negativo`: `costo_promedio >= 0`
+- `ck_productos_impuesto_valido`: `impuesto IN ('exento', 'gravado')`
+- `ck_productos_minimo_no_negativo`: `existencia_minima >= 0`
+- `ck_productos_tipo_valido`: `tipo IN ('alimento_animal', 'equipo', 'fertilizante', 'fungicida', 'herbicida', 'herramienta', 'insecticida', 'otro', 'semilla', 'veterinario')`
+- `ck_productos_vencimiento_requiere_lote`: `controla_vencimiento = 0 OR controla_lote = 1`
 
 ---
 

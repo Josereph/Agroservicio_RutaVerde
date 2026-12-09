@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, boton_post %}
+{% block title %}{{ producto.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('productos.listado') }}">Productos</a></li>
+<li class="breadcrumb-item active">{{ producto.nombre }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(producto.nombre, producto.sku ~ ' · ' ~ Producto.TIPOS[producto.tipo], 'basket') %}
+  {% if puede('productos.editar') %}
+  <a href="{{ url_for('productos.editar', id=producto.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>
+  <a href="{{ url_for('productos.presentacion_nueva', id=producto.id) }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Presentación</a>
+  {% endif %}
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <dl class="mb-0 small">
+      <dt>Estado</dt><dd>{{ 'Activo' if producto.activo else 'Inactivo' }}</dd>
+      <dt>Categoría / marca</dt><dd>{{ producto.categoria.nombre if producto.categoria else '—' }} / {{ producto.marca.nombre if producto.marca else '—' }}</dd>
+      <dt>Existencia controlada en</dt><dd>{{ producto.unidad_base.nombre }} ({{ producto.unidad_base.codigo }})</dd>
+      <dt>IVA</dt><dd>{{ Producto.IMPUESTOS[producto.impuesto] }}</dd>
+      <dt>Ingrediente activo</dt><dd>{{ producto.ingrediente_activo or '—' }}</dd>
+      <dt>Registro</dt><dd>{{ producto.registro_sanitario or '—' }}</dd>
+      <dt>Lotes / vencimiento</dt><dd>{{ 'Sí' if producto.controla_lote else 'No' }} / {{ 'Sí' if producto.controla_vencimiento else 'No' }}</dd>
+      <dt>Existencia mínima</dt><dd>{{ producto.existencia_minima|numero(3) }} {{ producto.unidad_base.codigo }}</dd>
+      <dt>Costo promedio</dt><dd>{{ producto.costo_promedio|numero(4) }} por {{ producto.unidad_base.codigo }} (sin IVA)</dd>
+      {% if producto.descripcion %}<dt>Descripción</dt><dd>{{ producto.descripcion }}</dd>{% endif %}
+    </dl>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-header bg-white"><strong>Presentaciones y precios</strong></div>
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Presentación</th><th class="text-end">Contenido</th><th>Código de barras</th><th class="text-end">Precio</th><th class="text-end">Sin IVA</th><th></th></tr></thead>
+      <tbody>{% for p in producto.presentaciones %}{% set base, iva = desglose(p.precio, producto.impuesto) %}
+        <tr class="{{ 'text-muted' if not p.activo }}"><td>{{ p.nombre }} {% if p.es_principal %}<span class="badge text-bg-success">Principal</span>{% endif %}{% if not p.activo %}<span class="badge text-bg-secondary">Inactiva</span>{% endif %}</td>
+          <td class="text-end">{{ p.factor|numero(3) }} {{ producto.unidad_base.codigo }}</td><td>{{ p.codigo_barras or '—' }}</td>
+          <td class="text-end fw-semibold">{{ p.precio|dinero }}</td><td class="text-end small">{{ base|dinero }}</td>
+          <td class="text-end text-nowrap">{% if puede('productos.editar') %}
+            {% if not p.es_principal and p.activo %}{{ boton_post(url_for('productos.presentacion_principal', id=p.id), 'Principal', 'btn-outline-success', 'star') }}{% endif %}
+            <a href="{{ url_for('productos.presentacion_editar', id=p.id) }}" class="btn btn-sm btn-outline-primary" aria-label="Editar presentación"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div></div>
+    {% block existencias %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

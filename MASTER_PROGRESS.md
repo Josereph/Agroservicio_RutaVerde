@@ -23,7 +23,7 @@ Estados: `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIE
 2. Rotar la contraseña de MySQL que quedó publicada en el historial (SECURITY.md → H-01).
 3. Confirmar el factor de la manzana (Decisiones pendientes, punto 6).
 4. Seguir los **hitos** de docs/ROADMAP.md (enfoque decidido el 2026-12-09: producto comercial, piloto en el agro
-   propio, venta primero, logística como complemento). H1 terminado; siguiente: **H2 catálogo** en `ERP_Desarrollo`.
+   propio, venta primero, logística como complemento). H1 y H2 terminados; siguiente: **H3 inventario comercial** en `ERP_Desarrollo`.
    Primera tarea: `empresas`/`sucursales` y migración de `empresa_id`/`sucursal_id` según
    [MULTITENANT_DATA_MODEL.md](docs/MULTITENANT_DATA_MODEL.md) §6 (alcance por tabla ya declarado en `TABLAS`),
    con FK compuestas y `ContextoOperacion.empresa_id` resuelto al iniciar sesión.
@@ -38,7 +38,8 @@ Estados: `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIE
 | 1 | Arquitectura empresarial | **VERIFIED** (sin commit, pendiente de autorización) | 155 pruebas (78 de arquitectura), 82 % cobertura, ejecución real en configuración de producción, `flask db check` sin diferencias, ADR 0001–0010 |
 | 2 | Diseño y fundamentos de la base de datos | **VERIFIED** (sin commit, pendiente de autorización) | 211 pruebas (56 nuevas), 83 % cobertura, migración con datos sin pérdida, servidor real sobre base migrada, `flask db check` sin diferencias, ADR 0011–0015, 7 documentos de datos |
 | H1 | Estructura empresarial (multiempresa mínima) | **TESTED** | Empresa, sucursales, bodegas, cajas con correlativo propio; 10 pruebas; ADR-0016 |
-| H2–H4 | Catálogo, inventario, punto de venta y caja | IN PROGRESS | docs/ROADMAP.md |
+| H2 | Catálogo de productos | **TESTED** | Productos, presentaciones, precios con IVA, códigos de barra, búsqueda; 13 pruebas |
+| H3–H4 | Inventario, punto de venta y caja | IN PROGRESS | docs/ROADMAP.md |
 | 4–32 | Dominios comerciales, fiscales, agrícolas, integración, calidad | NOT STARTED | Bloques y orden en docs/ROADMAP.md |
 
 ---

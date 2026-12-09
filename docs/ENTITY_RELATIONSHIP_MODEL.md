@@ -242,6 +242,36 @@ erDiagram
     }
 ```
 
+### 1.5 Catálogo comercial (H2)
+
+```mermaid
+erDiagram
+    categorias_producto |o--o{ productos : "categoria_id"
+    marcas |o--o{ productos : "marca_id"
+    unidades_medida ||--o{ productos : "unidad_base_id"
+    productos ||--o{ presentaciones : "producto_id"
+
+    productos {
+        int id PK
+        string uuid UK
+        int version
+        string sku UK
+        string tipo "CHECK"
+        string impuesto "gravado | exento"
+        decimal existencia_minima "Cantidad, unidad base"
+        decimal costo_promedio "PrecioUnitario, sin IVA"
+    }
+    presentaciones {
+        int id PK
+        string uuid UK
+        int producto_id FK "UK con nombre"
+        decimal factor "Factor > 0, unidades base"
+        string codigo_barras UK
+        decimal precio "Dinero >= 0, IVA incluido"
+        bool es_principal
+    }
+```
+
 <!-- implementado:fin -->
 
 ## 2. Cardinalidades clave (implementado)

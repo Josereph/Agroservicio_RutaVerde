@@ -44,8 +44,8 @@ DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
        ['empresas']),
     _d('proveedores', 'Proveedores', 'Ficha del proveedor, condiciones comerciales.', '4+', False, ['empresas']),
     _d('productos', 'Productos y catálogo',
-       'Productos agroinsumos, presentaciones, unidades, precios, registros sanitarios. Hoy: unidades de medida.',
-       '2 (unidades) / 4+', True,
+       'Productos agroinsumos, presentaciones, unidades, precios, registros sanitarios.',
+       '2 (unidades) / H2', True,
        ['empresas', 'proveedores']),
     _d('inventario', 'Inventario y almacenes',
        'Existencias por bodega, kardex, lotes, vencimientos, costeo. Hoy: repuestos de flota.', '4+', True,
@@ -124,6 +124,7 @@ SERVICIOS = {
     'sincronizacion': 'sincronizacion',
     'unidades': 'productos',
     'empresa': 'empresas',
+    'productos': 'productos',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe
@@ -205,6 +206,11 @@ TABLAS = {
     'sucursales': Tabla('empresas', 'empresa', True, True),
     'bodegas': Tabla('empresas', 'sucursal', True, True),
     'puntos_venta': Tabla('empresas', 'sucursal', True, True),
+    # catálogo comercial
+    'categorias_producto': Tabla('productos', 'empresa', True, True),
+    'marcas': Tabla('productos', 'empresa', True, True),
+    'productos': Tabla('productos', 'empresa', True, True),
+    'presentaciones': Tabla('productos', 'heredada', True, True, 'productos'),
     # catálogos geográficos oficiales y técnicos
     'departamentos': Tabla('administracion', 'global', False, False),
     'municipios': Tabla('administracion', 'global', False, False),

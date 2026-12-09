@@ -1,0 +1,199 @@
+from decimal import Decimal
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+from sqlalchemy import or_
+
+from app.models import CategoriaProducto, Marca, Presentacion, Producto, UnidadMedida
+from app.modulos.comun import errores_formulario, obtener_o_404, paginar
+from app.modulos.productos.forms import NombreForm, NuevoProductoForm, PresentacionForm, ProductoForm
+from app.nucleo.errores import ReglaNegocioError
+from app.nucleo.transaccion import unidad_de_trabajo
+from app.permisos import permiso_requerido
+from app.services import productos as svc
+
+bp = Blueprint('productos', __name__, url_prefix='/productos')
+
+
+def _legible(valor: Decimal | None):
+    """Decimal sin ceros sobrantes para mostrarlo en un formulario (100.000000000 → 100)."""
+    return None if valor is None else Decimal(format(valor.normalize(), 'f'))
+
+
+def _opciones(form):
+    form.categoria_id.choices = [(0, '— Sin categoría —')] + [
+        (c.id, c.nombre) for c in CategoriaProducto.query.filter_by(activo=True).order_by(CategoriaProducto.nombre)]
+    form.marca_id.choices = [(0, '— Sin marca —')] + [
+        (m.id, m.nombre) for m in Marca.query.filter_by(activo=True).order_by(Marca.nombre)]
+    form.unidad_base_id.choices = [(u.id, f'{u.nombre} ({u.codigo})') for u in
+                                   UnidadMedida.query.filter_by(activo=True).order_by(UnidadMedida.magnitud,
+                                                                                       UnidadMedida.factor_base)]
+
+
+def _datos_producto(form) -> dict:
+    return {'sku': form.sku.data, 'nombre': form.nombre.data, 'tipo': form.tipo.data,
+            'categoria_id': form.categoria_id.id_o_none, 'marca_id': form.marca_id.id_o_none,
+            'unidad_base_id': form.unidad_base_id.data, 'impuesto': form.impuesto.data,
+            'ingrediente_activo': (form.ingrediente_activo.data or '').strip() or None,
+            'registro_sanitario': (form.registro_sanitario.data or '').strip() or None,
+            'existencia_minima': form.existencia_minima.data or 0,
+            'controla_lote': form.controla_lote.data, 'controla_vencimiento': form.controla_vencimiento.data,
+            'descripcion': (form.descripcion.data or '').strip() or None, 'activo': form.activo.data}
+
+
+@bp.route('/')
+@permiso_requerido('productos.ver')
+def listado():
+    consulta = Producto.query
+    q = request.args.get('q', '').strip()
+    if q:
+        patron = f'%{q}%'
+        consulta = consulta.filter(or_(Producto.nombre.ilike(patron), Producto.sku.ilike(patron),
+                                       Producto.ingrediente_activo.ilike(patron),
+                                       Producto.presentaciones.any(Presentacion.codigo_barras == q)))
+    if request.args.get('categoria', type=int):
+        consulta = consulta.filter(Producto.categoria_id == request.args.get('categoria', type=int))
+    if request.args.get('tipo') in Producto.TIPOS:
+        consulta = consulta.filter(Producto.tipo == request.args['tipo'])
+    if request.args.get('inactivos') != '1':
+        consulta = consulta.filter(Producto.activo.is_(True))
+    pag = paginar(consulta.order_by(Producto.nombre))
+    categorias = CategoriaProducto.query.order_by(CategoriaProducto.nombre).all()
+    return render_template('productos/listado.html', pag=pag, Producto=Producto, categorias=categorias)
+
+
+@bp.route('/nuevo', methods=['GET', 'POST'])
+@permiso_requerido('productos.editar')
+def nuevo():
+    form = NuevoProductoForm()
+    _opciones(form)
+    if request.method == 'GET':
+        form.pres_nombre.data = 'Unidad'
+        form.unidad_base_id.data = next((v for v, t in form.unidad_base_id.choices if t.endswith('(u)')), None)
+    if form.validate_on_submit():
+        principal = {'nombre': form.pres_nombre.data, 'factor': form.pres_factor.data, 'precio': form.pres_precio.data,
+                     'codigo_barras': form.pres_codigo_barras.data}
+        try:
+            with unidad_de_trabajo():
+                producto = svc.crear(_datos_producto(form), principal)
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+        else:
+            flash(f'Producto {producto.sku} registrado.', 'success')
+            return redirect(url_for('productos.detalle', id=producto.id))
+    elif request.method == 'POST':
+        errores_formulario(form)
+    return render_template('productos/form.html', form=form, producto=None)
+
+
+@bp.route('/<int:id>/editar', methods=['GET', 'POST'])
+@permiso_requerido('productos.editar')
+def editar(id):
+    producto = obtener_o_404(Producto, id)
+    form = ProductoForm(obj=producto)
+    _opciones(form)
+    if request.method == 'GET':
+        form.categoria_id.data = producto.categoria_id or 0
+        form.marca_id.data = producto.marca_id or 0
+        form.existencia_minima.data = _legible(producto.existencia_minima)
+    if form.validate_on_submit():
+        try:
+            with unidad_de_trabajo():
+                svc.actualizar(producto, _datos_producto(form))
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+        else:
+            flash('Producto actualizado.', 'success')
+            return redirect(url_for('productos.detalle', id=producto.id))
+    elif request.method == 'POST':
+        errores_formulario(form)
+    return render_template('productos/form.html', form=form, producto=producto)
+
+
+@bp.route('/<int:id>')
+@permiso_requerido('productos.ver')
+def detalle(id):
+    producto = obtener_o_404(Producto, id)
+    return render_template('productos/detalle.html', producto=producto, Producto=Producto,
+                           desglose=svc.desglose_iva)
+
+
+def _guardar_presentacion(producto, presentacion=None):
+    form = PresentacionForm(obj=presentacion)
+    if request.method == 'GET' and presentacion is not None:
+        form.factor.data = _legible(presentacion.factor)
+    if form.validate_on_submit():
+        datos = {'nombre': form.nombre.data, 'factor': form.factor.data, 'precio': form.precio.data,
+                 'codigo_barras': form.codigo_barras.data, 'activo': form.activo.data}
+        try:
+            with unidad_de_trabajo():
+                svc.guardar_presentacion(producto, datos, presentacion)
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+        else:
+            flash('Presentación guardada.', 'success')
+            return redirect(url_for('productos.detalle', id=producto.id))
+    elif request.method == 'POST':
+        errores_formulario(form)
+    return render_template('productos/presentacion_form.html', form=form, producto=producto,
+                           presentacion=presentacion)
+
+
+@bp.route('/<int:id>/presentaciones/nueva', methods=['GET', 'POST'])
+@permiso_requerido('productos.editar')
+def presentacion_nueva(id):
+    return _guardar_presentacion(obtener_o_404(Producto, id))
+
+
+@bp.route('/presentaciones/<int:id>/editar', methods=['GET', 'POST'])
+@permiso_requerido('productos.editar')
+def presentacion_editar(id):
+    presentacion = obtener_o_404(Presentacion, id)
+    return _guardar_presentacion(presentacion.producto, presentacion)
+
+
+@bp.route('/presentaciones/<int:id>/principal', methods=['POST'])
+@permiso_requerido('productos.editar')
+def presentacion_principal(id):
+    presentacion = obtener_o_404(Presentacion, id)
+    try:
+        with unidad_de_trabajo():
+            svc.marcar_principal(presentacion)
+    except ReglaNegocioError as exc:
+        flash(str(exc), 'danger')
+    else:
+        flash(f'«{presentacion.nombre}» es ahora la presentación principal.', 'success')
+    return redirect(url_for('productos.detalle', id=presentacion.producto_id))
+
+
+# ------------------------------------------------------------------ categorías y marcas
+
+CATALOGOS = {
+    'categorias': (CategoriaProducto, svc.guardar_categoria, 'Categorías de producto', 'tags'),
+    'marcas': (Marca, svc.guardar_marca, 'Marcas', 'award'),
+}
+
+
+@bp.route('/<any(categorias, marcas):catalogo>', methods=['GET', 'POST'])
+@permiso_requerido('productos.ver')
+def catalogo(catalogo):
+    modelo, guardar, titulo, icono = CATALOGOS[catalogo]
+    form = NombreForm()
+    if request.method == 'POST':
+        if not current_user.puede('productos.editar'):
+            abort(403)
+        registro = obtener_o_404(modelo, request.form.get('id', type=int)) if request.form.get('id') else None
+        if form.validate_on_submit():
+            try:
+                with unidad_de_trabajo():
+                    guardar(form.nombre.data, registro, form.activo.data)
+            except ReglaNegocioError as exc:
+                flash(str(exc), 'danger')
+            else:
+                flash('Guardado.', 'success')
+            return redirect(url_for('productos.catalogo', catalogo=catalogo))
+        errores_formulario(form)
+    registros = modelo.query.order_by(modelo.nombre).all()
+    return render_template('productos/catalogo.html', form=form, registros=registros, titulo=titulo,
+                           icono=icono, catalogo=catalogo)
+

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('productos.listado') }}">Productos</a></li>
+<li class="breadcrumb-item active">{{ titulo }}</li>{% endblock %}
+{% block content %}
+{{ encabezado(titulo, None, icono) }}
+{% if puede('productos.editar') %}
+<form method="post" class="card mb-3"><div class="card-body row g-2 align-items-end">
+  {{ csrf() }}
+  <div class="col-md-6"><label class="form-label" for="nuevo-nombre">Nuevo</label><input id="nuevo-nombre" name="nombre" class="form-control" maxlength="80" required></div>
+  <input type="hidden" name="activo" value="y">
+  <div class="col-md-2 d-grid"><button class="btn btn-success"><i class="bi bi-plus-lg"></i> Agregar</button></div>
+</div></form>
+{% endif %}
+<div class="card"><table class="table mb-0"><thead><tr><th>Nombre</th><th>Estado</th>{% if puede('productos.editar') %}<th></th>{% endif %}</tr></thead><tbody>
+{% for r in registros %}<tr>
+  {% if puede('productos.editar') %}
+  <td colspan="3"><form method="post" class="row g-2 align-items-center">{{ csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
+    <div class="col-md-6"><input name="nombre" value="{{ r.nombre }}" class="form-control form-control-sm" maxlength="80" aria-label="Nombre"></div>
+    <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="activo" value="y" id="a{{ r.id }}" {{ 'checked' if r.activo }}><label class="form-check-label" for="a{{ r.id }}">Activo</label></div></div>
+    <div class="col-md-3 text-end"><button class="btn btn-sm btn-outline-primary">Guardar</button></div></form></td>
+  {% else %}<td>{{ r.nombre }}</td><td>{{ 'Activo' if r.activo else 'Inactivo' }}</td>{% endif %}
+</tr>{% else %}<tr><td colspan="3" class="text-muted text-center py-3">Sin registros.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
