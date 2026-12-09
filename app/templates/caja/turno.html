@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}Turno {{ turno.punto_venta.nombre }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('caja.turnos') }}">Turnos</a></li><li class="breadcrumb-item active">{{ turno.abierto_en|fecha }}</li>{% endblock %}
+{% block content %}
+{% call encabezado(turno.punto_venta.nombre ~ ' · ' ~ turno.usuario.nombre, turno.abierto_en|fecha_hora ~ (' → ' ~ turno.cerrado_en|fecha_hora if turno.cerrado_en else ' · abierto'), 'cash-stack') %}
+  {% if turno.abierto %}<a href="{{ url_for('caja.cerrar', id=turno.id) }}" class="btn btn-outline-danger"><i class="bi bi-lock"></i> Cerrar turno</a>{% endif %}
+  <a href="{{ url_for('caja.turno', id=turno.id, formato='ticket') }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer"></i> Imprimir corte</a>
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>{{ 'Arqueo' if not turno.abierto else 'Resumen' }}</strong></div>
+      {% include 'caja/_resumen.html' %}
+      {% if not turno.abierto %}<table class="table table-sm mb-0 border-top">
+        <tr><td>Efectivo contado</td><td class="text-end">{{ turno.efectivo_contado|dinero }}</td></tr>
+        <tr class="fw-bold {{ 'text-danger' if turno.diferencia != 0 else 'text-success' }}"><td>Diferencia</td><td class="text-end">{{ turno.diferencia|dinero }}</td></tr>
+        <tr><td colspan="2" class="small text-muted">Cerrado por {{ turno.cerrado_por.nombre }}{% if turno.observaciones %}: {{ turno.observaciones }}{% endif %}</td></tr>
+      </table>{% endif %}
+    </div>
+    {% if turno.movimientos %}<div class="card"><div class="card-header bg-white"><strong>Movimientos de efectivo</strong></div><table class="table table-sm mb-0">{% for m in turno.movimientos %}
+      <tr><td>{{ m.fecha.strftime('%H:%M') }}</td><td>{{ Movimiento.TIPOS[m.tipo] }}: {{ m.motivo }}</td><td class="text-end">{{ '−' if m.tipo == 'retiro' }}{{ m.monto|dinero }}</td></tr>{% endfor %}</table></div>{% endif %}
+  </div>
+  <div class="col-lg-7"><div class="card"><div class="card-header bg-white"><strong>Ventas del turno</strong></div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Número</th><th>Hora</th><th>Cliente</th><th>Pago</th><th class="text-end">Total</th></tr></thead><tbody>
+    {% for v in ventas %}<tr class="{{ 'text-muted text-decoration-line-through' if v.estado == 'anulada' }}"><td><a href="{{ url_for('ventas.detalle', id=v.id) }}">{{ v.codigo }}</a></td><td>{{ v.fecha.strftime('%H:%M') }}</td><td>{{ v.cliente_nombre }}</td>
+      <td class="small">{{ v.pagos|map(attribute='forma')|map('replace', '_', ' ')|join(', ') }}</td><td class="text-end">{{ v.total|dinero }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted text-center py-3">Sin ventas.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>Comprobante {{ venta.codigo }}</title>
+<style>
+  @page { size: letter; margin: 15mm; }
+  body { font: 13px/1.4 Arial, Helvetica, sans-serif; color: #000; max-width: 190mm; margin: 0 auto; }
+  table { width: 100%; border-collapse: collapse; }
+  .lineas th, .lineas td { border-bottom: 1px solid #999; padding: 4px 6px; }
+  .lineas th { background: #eee; text-align: left; }
+  .d { text-align: right; white-space: nowrap; }
+  .cab td { vertical-align: top; }
+  .caja { border: 1px solid #000; padding: 6px 10px; }
+  .totales td { padding: 2px 6px; }
+  .acciones { margin: 8px 0; } @media print { .acciones { display: none; } }
+  .anulada { color: #b00; font-size: 20px; font-weight: bold; text-align: center; border: 2px solid #b00; margin: 8px 0; }
+</style></head>
+<body>
+<div class="acciones"><button onclick="window.print()">Imprimir</button> <button onclick="window.close()">Cerrar</button></div>
+<table class="cab"><tr>
+  <td><strong style="font-size:18px">{{ empresa.nombre_comercial }}</strong><br>
+    {% if empresa.razon_social %}{{ empresa.razon_social }}<br>{% endif %}
+    {% if empresa.actividad_descripcion %}{{ empresa.actividad_descripcion }}<br>{% endif %}
+    {% if empresa.direccion %}{{ empresa.direccion }}<br>{% endif %}
+    {% if empresa.telefono %}Tel. {{ empresa.telefono }}{% endif %}{% if empresa.correo %} · {{ empresa.correo }}{% endif %}</td>
+  <td style="width:38%"><div class="caja"><strong>COMPROBANTE DE VENTA</strong><br>N.º {{ venta.codigo }}<br>Fecha: {{ venta.fecha|fecha_hora }}
+    {% if empresa.nit %}<br>NIT {{ empresa.nit }}{% endif %}{% if empresa.nrc %}<br>NRC {{ empresa.nrc }}{% endif %}</div></td>
+</tr></table>
+<p><strong>Cliente:</strong> {{ venta.cliente_nombre }}{% if venta.cliente_documento %} · Documento: {{ venta.cliente_documento }}{% endif %}
+  {% if venta.cliente and venta.cliente.direccion %}<br><strong>Dirección:</strong> {{ venta.cliente.direccion }}{% endif %}</p>
+{% if venta.estado == 'anulada' %}<div class="anulada">ANULADA — {{ venta.motivo_anulacion }}</div>{% endif %}
+<table class="lineas"><thead><tr><th>Cant.</th><th>Descripción</th><th class="d">Precio unit.</th><th class="d">Descuento</th><th class="d">Total</th></tr></thead><tbody>
+{% for l in venta.lineas %}<tr><td>{{ l.cantidad|numero(3)|replace('.000', '') }}</td><td>{{ l.descripcion }}{% if l.impuesto == 'exento' %} (exento){% endif %}</td>
+  <td class="d">{{ l.precio_unitario|dinero }}</td><td class="d">{{ l.descuento|dinero if l.descuento > 0 else '' }}</td><td class="d">{{ l.total|dinero }}</td></tr>{% endfor %}
+</tbody></table>
+<table style="margin-top:8px"><tr>
+  <td style="vertical-align:top">{% for p in venta.pagos %}{{ FORMAS[p.forma] }}{% if p.referencia %} ({{ p.referencia }}){% endif %}: {{ p.monto|dinero }}<br>{% endfor %}
+    {% if venta.recibido > 0 %}Efectivo recibido: {{ venta.recibido|dinero }} · Cambio: {{ venta.cambio|dinero }}{% endif %}
+    <p style="margin-top:12px;font-size:11px">Atendió: {{ venta.usuario.nombre }} · {{ venta.punto_venta.nombre }}<br>Comprobante interno de venta. No es un documento tributario.</p></td>
+  <td style="width:40%"><table class="totales">
+    {% if venta.exento > 0 %}<tr><td>Ventas exentas</td><td class="d">{{ venta.exento|dinero }}</td></tr>{% endif %}
+    <tr><td>Ventas gravadas (sin IVA)</td><td class="d">{{ (venta.gravado - venta.iva)|dinero }}</td></tr>
+    <tr><td>IVA 13 %</td><td class="d">{{ venta.iva|dinero }}</td></tr>
+    <tr style="font-size:16px;font-weight:bold"><td>TOTAL</td><td class="d">{{ venta.total|dinero }}</td></tr>
+  </table></td></tr></table>
+{% if imprimir %}<script>window.addEventListener('load', function () { window.print(); });</script>{% endif %}
+</body></html>

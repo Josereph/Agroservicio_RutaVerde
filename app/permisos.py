@@ -52,6 +52,12 @@ PERMISOS = {
     'auditoria.ver': 'Consultar el registro de auditoría',
     'usuarios.admin': 'Administrar usuarios y roles',
     'config.admin': 'Modificar la configuración general y catálogos',
+    'ventas.ver': 'Consultar ventas y reimprimir comprobantes',
+    'ventas.vender': 'Vender en el punto de venta',
+    'ventas.descontar': 'Aplicar descuentos en el punto de venta',
+    'ventas.anular': 'Anular ventas del turno abierto',
+    'caja.operar': 'Abrir, operar y cerrar su propio turno de caja',
+    'caja.supervisar': 'Ver todos los turnos de caja y cerrar turnos ajenos',
     'empresa.admin': 'Administrar datos de la empresa, sucursales, bodegas y cajas',
     'respaldos.admin': 'Crear y restaurar copias de seguridad',
 }
@@ -63,6 +69,10 @@ ROLES_PREDETERMINADOS = {
     'Supervisor': (
         'Supervisa la operación completa, sin administración del sistema',
         set(PERMISOS) - _SOLO_ADMIN,
+    ),
+    'Cajero': (
+        'Vende en el punto de venta y cierra su propio turno de caja',
+        {'ventas.ver', 'ventas.vender', 'caja.operar', 'productos.ver', 'existencias.ver', 'clientes.ver'},
     ),
     'Operador logístico': (
         'Registra y ejecuta servicios, evidencias e incidencias',

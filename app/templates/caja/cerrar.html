@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Cerrar turno{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('caja.inicio') }}">Caja</a></li><li class="breadcrumb-item active">Cierre</li>{% endblock %}
+{% block content %}
+{{ encabezado('Arqueo y cierre · ' ~ turno.punto_venta.nombre, 'Turno de ' ~ turno.usuario.nombre ~ ' desde ' ~ turno.abierto_en|fecha_hora, 'lock') }}
+<form method="post" class="row g-3" data-confirmar="¿Cerrar el turno? Después no se podrán registrar ni anular ventas en él.">
+  {{ csrf() }}
+  <div class="col-lg-5"><div class="card"><div class="card-header bg-white"><strong>Cuenta el efectivo</strong></div>
+    <table class="table table-sm mb-0" id="arqueo"><thead><tr><th>Denominación</th><th style="width:7rem">Cantidad</th><th class="text-end">Subtotal</th></tr></thead><tbody>
+    {% for d in denominaciones %}<tr><td>${{ d }}</td><td><input class="form-control form-control-sm" inputmode="numeric" data-valor="{{ d }}" aria-label="Cantidad de ${{ d }}"></td><td class="text-end subtotal">$0.00</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>Lo que dice el sistema</strong></div>{% include 'caja/_resumen.html' %}</div>
+    <div class="card"><div class="card-body">
+      <label class="form-label" for="efectivo_contado">Efectivo contado</label>
+      <div class="input-group input-group-lg mb-2"><span class="input-group-text">$</span><input id="efectivo_contado" name="efectivo_contado" inputmode="decimal" class="form-control" required></div>
+      <div id="diferencia" class="mb-3 fw-bold" data-esperado="{{ resumen.efectivo_esperado }}"></div>
+      <label class="form-label" for="observaciones">Observaciones <span class="text-muted small">(obligatorias si hay diferencia)</span></label>
+      <textarea id="observaciones" name="observaciones" class="form-control mb-3" rows="2"></textarea>
+      <button class="btn btn-danger btn-lg w-100"><i class="bi bi-lock"></i> Cerrar turno</button>
+    </div></div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var contado = document.getElementById('efectivo_contado');
+  var dif = document.getElementById('diferencia');
+  var esperado = parseFloat(dif.dataset.esperado);
+  function diferencia() {
+    var v = parseFloat(contado.value);
+    if (isNaN(v)) { dif.textContent = ''; return; }
+    var d = Math.round((v - esperado) * 100) / 100;
+    dif.className = 'mb-3 fw-bold ' + (d === 0 ? 'text-success' : 'text-danger');
+    dif.textContent = d === 0 ? 'Cuadra exacto.' : (d < 0 ? 'Faltante: $' + (-d).toFixed(2) : 'Sobrante: $' + d.toFixed(2));
+  }
+  document.getElementById('arqueo').addEventListener('input', function () {
+    var total = 0;
+    this.querySelectorAll('input').forEach(function (i) {
+      var s = (parseInt(i.value, 10) || 0) * parseFloat(i.dataset.valor);
+      i.closest('tr').querySelector('.subtotal').textContent = '$' + s.toFixed(2);
+      total += s;
+    });
+    contado.value = total.toFixed(2);
+    diferencia();
+  });
+  contado.addEventListener('input', diferencia);
+})();
+</script>
+{% endblock %}

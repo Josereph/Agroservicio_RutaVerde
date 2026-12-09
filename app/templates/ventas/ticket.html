@@ -1,0 +1,32 @@
+{% extends 'ventas/_impresion_80mm.html' %}
+{% block titulo %}Ticket {{ venta.codigo }}{% endblock %}
+{% block cuerpo %}
+<div class="c"><span class="grande">{{ empresa.nombre_comercial }}</span>
+  {% if empresa.razon_social and empresa.razon_social != empresa.nombre_comercial %}<br>{{ empresa.razon_social }}{% endif %}
+  {% if empresa.nit %}<br>NIT {{ empresa.nit }}{% endif %}{% if empresa.nrc %} · NRC {{ empresa.nrc }}{% endif %}
+  {% if empresa.direccion %}<br>{{ empresa.direccion }}{% endif %}{% if empresa.telefono %}<br>Tel. {{ empresa.telefono }}{% endif %}</div>
+<hr>
+<div>Ticket: <strong>{{ venta.codigo }}</strong><br>Fecha: {{ venta.fecha|fecha_hora }}<br>Caja: {{ venta.punto_venta.nombre }} · {{ venta.usuario.nombre }}<br>
+Cliente: {{ venta.cliente_nombre }}{% if venta.cliente_documento %} ({{ venta.cliente_documento }}){% endif %}</div>
+{% if venta.estado == 'anulada' %}<div class="c grande">*** ANULADA ***</div>{% endif %}
+<hr>
+<table>{% for l in venta.lineas %}
+  <tr><td colspan="2">{{ l.descripcion }}{% if l.impuesto == 'exento' %} (E){% endif %}</td></tr>
+  <tr><td>&nbsp;{{ l.cantidad|numero(3)|replace('.000', '') }} x {{ l.precio_unitario|dinero }}{% if l.descuento > 0 %} desc. -{{ l.descuento|dinero }}{% endif %}</td><td class="d">{{ l.total|dinero }}</td></tr>
+{% endfor %}</table>
+<hr>
+<table>
+  {% if venta.descuento > 0 %}<tr><td>Descuentos</td><td class="d">-{{ venta.descuento|dinero }}</td></tr>{% endif %}
+  {% if venta.exento > 0 %}<tr><td>Exento</td><td class="d">{{ venta.exento|dinero }}</td></tr>{% endif %}
+  <tr><td>Gravado (IVA incl.)</td><td class="d">{{ venta.gravado|dinero }}</td></tr>
+  <tr><td>IVA 13 % incluido</td><td class="d">{{ venta.iva|dinero }}</td></tr>
+  <tr><td class="grande">TOTAL</td><td class="d grande">{{ venta.total|dinero }}</td></tr>
+</table>
+<hr>
+<table>{% for p in venta.pagos %}<tr><td>{{ FORMAS[p.forma] }}{% if p.referencia %} {{ p.referencia }}{% endif %}</td><td class="d">{{ p.monto|dinero }}</td></tr>{% endfor %}
+  {% if venta.recibido > 0 %}<tr><td>Efectivo recibido</td><td class="d">{{ venta.recibido|dinero }}</td></tr>
+  <tr><td><strong>Cambio</strong></td><td class="d"><strong>{{ venta.cambio|dinero }}</strong></td></tr>{% endif %}
+</table>
+<hr>
+<div class="c">¡Gracias por su compra!<br><small>Comprobante interno de venta. No es un documento tributario.</small></div>
+{% endblock %}

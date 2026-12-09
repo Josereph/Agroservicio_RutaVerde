@@ -54,10 +54,11 @@ DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
     _d('compras', 'Compras y abastecimiento',
        'Recepción de mercadería con documento del proveedor; anulación. Órdenes de compra: posterior.', 'H3', True,
        ['proveedores', 'productos', 'inventario', 'cxp', 'empresas']),
-    _d('pos', 'Punto de venta', 'Terminal de venta rápida, turnos, cierre de caja de terminal.', '4+', False,
-       ['ventas', 'tesoreria']),
-    _d('ventas', 'Ventas', 'Documento de venta, devoluciones, cotizaciones.', '4+', False,
-       ['clientes', 'productos', 'inventario', 'tesoreria', 'cxc', 'facturacion']),
+    _d('pos', 'Punto de venta', 'Pantalla de venta rápida de la caja (solo presentación: usa ventas y caja).', 'H4',
+       True, ['ventas', 'tesoreria']),
+    _d('ventas', 'Ventas', 'Venta de contado con correlativo por caja, anulación. Devoluciones y cotizaciones: '
+       'posterior.', 'H4', True,
+       ['clientes', 'productos', 'inventario', 'tesoreria', 'cxc', 'facturacion', 'empresas']),
     _d('facturacion', 'Facturación electrónica',
        'DTE de El Salvador: generación, firma, transmisión, contingencia, estados fiscales.', '4+', False,
        ['clientes', 'empresas']),
@@ -66,7 +67,8 @@ DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
     _d('cxp', 'Cuentas por pagar', 'Obligaciones con proveedores, pagos, vencimientos.', '4+', False,
        ['proveedores', 'tesoreria']),
     _d('tesoreria', 'Tesorería y caja',
-       'Cajas, movimientos de efectivo y bancos. Hoy: cobros y gastos operativos.', '4+', True, ['empresas']),
+       'Turnos de caja, arqueo, movimientos de efectivo; cobros y gastos de la logística.', 'H4', True,
+       ['empresas']),
     _d('contabilidad', 'Contabilidad',
        'Catálogo de cuentas, partidas generadas desde eventos de otros dominios.', '4+', False,
        ['tesoreria', 'cxc', 'cxp']),
@@ -129,6 +131,8 @@ SERVICIOS = {
     'existencias': 'inventario',
     'proveedores': 'proveedores',
     'compras': 'compras',
+    'caja': 'tesoreria',
+    'ventas': 'ventas',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe
@@ -222,6 +226,12 @@ TABLAS = {
     'movimientos_inventario': Tabla('inventario', 'sucursal', True, False),
     'compras': Tabla('compras', 'sucursal', True, True),
     'compra_lineas': Tabla('compras', 'heredada', True, False, 'compras'),
+    # punto de venta y caja (H4)
+    'turnos_caja': Tabla('tesoreria', 'sucursal', True, True),
+    'movimientos_caja': Tabla('tesoreria', 'heredada', True, False, 'turnos_caja'),
+    'ventas': Tabla('ventas', 'sucursal', True, True),
+    'venta_lineas': Tabla('ventas', 'heredada', True, False, 'ventas'),
+    'venta_pagos': Tabla('ventas', 'heredada', True, False, 'ventas'),
     # catálogos geográficos oficiales y técnicos
     'departamentos': Tabla('administracion', 'global', False, False),
     'municipios': Tabla('administracion', 'global', False, False),

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Abrir caja{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Caja</li>{% endblock %}
+{% block content %}
+{% call encabezado('Abrir turno de caja', 'Cuenta el fondo con el que empiezas', 'cash-stack') %}
+  <a href="{{ url_for('caja.turnos') }}" class="btn btn-outline-secondary"><i class="bi bi-clock-history"></i> Turnos anteriores</a>
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    {% if cajas %}
+    <form method="post" action="{{ url_for('caja.abrir') }}" class="card"><div class="card-body">
+      {{ csrf() }}
+      <div class="mb-3"><label class="form-label" for="punto_venta_id">Caja</label>
+        <select id="punto_venta_id" name="punto_venta_id" class="form-select form-select-lg">
+          {% for c in cajas %}<option value="{{ c.id }}">{{ c.nombre }} · {{ c.sucursal.nombre }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label" for="fondo_inicial">Fondo inicial (efectivo para dar cambio)</label>
+        <div class="input-group input-group-lg"><span class="input-group-text">$</span>
+          <input id="fondo_inicial" name="fondo_inicial" inputmode="decimal" class="form-control" value="0.00" required autofocus></div></div>
+      <button class="btn btn-success btn-lg w-100"><i class="bi bi-unlock"></i> Abrir turno</button>
+    </div></form>
+    {% else %}
+    <div class="alert alert-warning">No hay cajas libres. {% if puede('empresa.admin') %}<a href="{{ url_for('empresa.inicio') }}">Crea otra caja</a> o pide{% else %}Pide{% endif %} que se cierre un turno abierto.</div>
+    {% endif %}
+  </div>
+  {% if ocupadas %}
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white"><strong>Cajas en uso</strong></div>
+    <ul class="list-group list-group-flush">{% for t in ocupadas %}
+      <li class="list-group-item d-flex justify-content-between"><span>{{ t.punto_venta.nombre }} · {{ t.usuario.nombre }}</span>
+        <span class="text-muted small">desde {{ t.abierto_en|fecha_hora }}{% if puede('caja.supervisar') %} · <a href="{{ url_for('caja.cerrar', id=t.id) }}">cerrar</a>{% endif %}</span></li>
+    {% endfor %}</ul></div></div>
+  {% endif %}
+</div>
+{% endblock %}

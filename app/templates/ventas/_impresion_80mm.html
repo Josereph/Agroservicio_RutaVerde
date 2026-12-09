@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>{% block titulo %}{% endblock %}</title>
+<style>
+  @page { size: 80mm auto; margin: 0; }
+  * { box-sizing: border-box; }
+  body { width: 72mm; margin: 0 auto; padding: 3mm 0; font: 12px/1.3 "Consolas", "Courier New", monospace; color: #000; }
+  table { width: 100%; border-collapse: collapse; }
+  td { vertical-align: top; padding: 0; }
+  .c { text-align: center; } .d { text-align: right; white-space: nowrap; }
+  hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+  .grande { font-size: 15px; font-weight: bold; }
+  .acciones { margin: 8px 0; text-align: center; }
+  @media print { .acciones { display: none; } }
+</style></head>
+<body>
+<div class="acciones"><button onclick="window.print()">Imprimir</button> <button onclick="window.close()">Cerrar</button></div>
+{% block cuerpo %}{% endblock %}
+{% if imprimir %}<script>window.addEventListener('load', function () { window.print(); });</script>{% endif %}
+</body></html>

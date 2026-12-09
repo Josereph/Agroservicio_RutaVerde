@@ -324,6 +324,64 @@ erDiagram
     }
 ```
 
+### 1.7 Punto de venta y caja (H4)
+
+Solo ventas de contado: los pagos (efectivo, tarjeta, transferencia) cubren el total. La venta copia precio,
+impuesto y costo de cada línea y descuenta existencias en la misma transacción. Correlativo por caja; un turno
+abierto como máximo por caja y por cajero (índices únicos parciales).
+
+```mermaid
+erDiagram
+    usuarios |o--o{ turnos_caja : "cerrado_por_id"
+    puntos_venta ||--o{ turnos_caja : "punto_venta_id"
+    usuarios ||--o{ turnos_caja : "usuario_id"
+    turnos_caja ||--o{ movimientos_caja : "turno_id"
+    usuarios |o--o{ movimientos_caja : "usuario_id"
+    usuarios |o--o{ ventas : "anulada_por_id"
+    bodegas ||--o{ ventas : "bodega_id"
+    clientes |o--o{ ventas : "cliente_id"
+    puntos_venta ||--o{ ventas : "punto_venta_id"
+    turnos_caja ||--o{ ventas : "turno_id"
+    usuarios ||--o{ ventas : "usuario_id"
+    presentaciones ||--o{ venta_lineas : "presentacion_id"
+    productos ||--o{ venta_lineas : "producto_id"
+    ventas ||--o{ venta_lineas : "venta_id"
+    ventas ||--o{ venta_pagos : "venta_id"
+
+    turnos_caja {
+        int id PK
+        string estado "abierto | cerrado"
+        decimal fondo_inicial
+        decimal efectivo_esperado "fotografía al cerrar"
+        decimal efectivo_contado
+        decimal diferencia "contado - esperado"
+    }
+    ventas {
+        int id PK
+        string uuid UK
+        string codigo UK "prefijo-correlativo"
+        int numero "UK con punto_venta_id"
+        decimal gravado "IVA incluido"
+        decimal exento
+        decimal iva
+        decimal total "= gravado + exento"
+        decimal costo_total
+        string estado "completada | anulada"
+    }
+    venta_lineas {
+        int id PK
+        decimal cantidad "en presentaciones"
+        decimal factor
+        decimal precio_unitario "copiado, IVA incluido"
+        decimal costo_unitario "copiado, por unidad base"
+    }
+    venta_pagos {
+        int id PK
+        string forma "efectivo | tarjeta | transferencia"
+        decimal monto
+    }
+```
+
 <!-- implementado:fin -->
 
 ## 2. Cardinalidades clave (implementado)

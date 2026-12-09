@@ -1,0 +1,22 @@
+{% extends 'ventas/_impresion_80mm.html' %}
+{% block titulo %}Corte de caja{% endblock %}
+{% block cuerpo %}
+<div class="c"><strong>CORTE DE CAJA</strong><br>{{ turno.punto_venta.nombre }}</div>
+<div>Cajero: {{ turno.usuario.nombre }}<br>Apertura: {{ turno.abierto_en|fecha_hora }}<br>
+{% if turno.cerrado_en %}Cierre: {{ turno.cerrado_en|fecha_hora }}{% else %}TURNO ABIERTO (corte parcial){% endif %}</div>
+<hr>
+<table>
+  <tr><td>Fondo inicial</td><td class="d">{{ resumen.fondo|dinero }}</td></tr>
+  {% for k, v in FORMAS.items() %}<tr><td>{{ v }}</td><td class="d">{{ resumen.formas[k]|dinero }}</td></tr>{% endfor %}
+  <tr><td>Ingresos</td><td class="d">{{ resumen.ingresos|dinero }}</td></tr>
+  <tr><td>Retiros</td><td class="d">-{{ resumen.retiros|dinero }}</td></tr>
+  <tr><td><strong>Efectivo esperado</strong></td><td class="d"><strong>{{ resumen.efectivo_esperado|dinero }}</strong></td></tr>
+  {% if not turno.abierto %}<tr><td>Efectivo contado</td><td class="d">{{ turno.efectivo_contado|dinero }}</td></tr>
+  <tr><td><strong>Diferencia</strong></td><td class="d"><strong>{{ turno.diferencia|dinero }}</strong></td></tr>{% endif %}
+</table>
+<hr>
+<table><tr><td>Ventas ({{ resumen.cantidad_ventas }})</td><td class="d"><strong>{{ resumen.total_ventas|dinero }}</strong></td></tr>
+  <tr><td>Anuladas</td><td class="d">{{ resumen.anuladas }}</td></tr></table>
+{% if turno.observaciones %}<hr><div>{{ turno.observaciones }}</div>{% endif %}
+<br><br><div class="c">_______________________<br>Firma del cajero</div>
+{% endblock %}

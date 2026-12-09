@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf, estado %}
+{% block title %}Caja{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Caja</li>{% endblock %}
+{% block content %}
+{% call encabezado(turno.punto_venta.nombre ~ ' · turno abierto', 'Desde ' ~ turno.abierto_en|fecha_hora ~ ' por ' ~ turno.usuario.nombre, 'cash-stack') %}
+  {% if puede('ventas.vender') %}<a href="{{ url_for('pos.inicio') }}" class="btn btn-success"><i class="bi bi-shop"></i> Ir a vender</a>{% endif %}
+  <a href="{{ url_for('caja.cerrar', id=turno.id) }}" class="btn btn-outline-danger"><i class="bi bi-lock"></i> Cerrar turno</a>
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>Resumen</strong></div>{% include 'caja/_resumen.html' %}</div>
+    <form method="post" action="{{ url_for('caja.movimiento') }}" class="card"><div class="card-body">
+      {{ csrf() }}
+      <strong class="d-block mb-2">Movimiento de efectivo</strong>
+      <div class="row g-2">
+        <div class="col-6"><select name="tipo" class="form-select" aria-label="Tipo">{% for k, v in Movimiento.TIPOS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-6"><input name="monto" inputmode="decimal" class="form-control" placeholder="Monto" aria-label="Monto" required></div>
+        <div class="col-12"><input name="motivo" class="form-control" placeholder="Motivo (p. ej. retiro a bóveda, pago de flete)" aria-label="Motivo" maxlength="255" required></div>
+        <div class="col-12 d-grid"><button class="btn btn-outline-primary">Registrar</button></div>
+      </div></div></form>
+  </div>
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header bg-white d-flex justify-content-between"><strong>Últimas ventas</strong><a href="{{ url_for('caja.turno', id=turno.id) }}" class="small">Ver todo el turno</a></div>
+      <table class="table table-sm mb-0"><tbody>{% for v in ultimas %}
+        <tr class="{{ 'text-muted text-decoration-line-through' if v.estado == 'anulada' }}"><td><a href="{{ url_for('ventas.detalle', id=v.id) }}">{{ v.codigo }}</a></td><td>{{ v.fecha.strftime('%H:%M') }}</td><td>{{ v.cliente_nombre }}</td><td class="text-end">{{ v.total|dinero }}</td></tr>
+      {% else %}<tr><td class="text-muted text-center py-3">Aún no hay ventas en este turno.</td></tr>{% endfor %}</tbody></table></div>
+    {% if turno.movimientos %}
+    <div class="card"><div class="card-header bg-white"><strong>Movimientos de efectivo</strong></div>
+      <table class="table table-sm mb-0"><tbody>{% for m in turno.movimientos %}
+        <tr><td>{{ m.fecha.strftime('%H:%M') }}</td><td>{{ Movimiento.TIPOS[m.tipo] }}</td><td>{{ m.motivo }}</td><td class="text-end">{{ '−' if m.tipo == 'retiro' }}{{ m.monto|dinero }}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

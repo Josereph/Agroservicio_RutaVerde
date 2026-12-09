@@ -1,5 +1,24 @@
 # Changelog
 
+## [Sin publicar] — H4: punto de venta y caja (rama `ERP_Desarrollo`)
+
+### Agregado
+- Tablas `turnos_caja`, `movimientos_caja`, `ventas`, `venta_lineas`, `venta_pagos` (migración `be6b77974db3`).
+  La migración también crea el rol «Cajero» y concede los permisos de H2–H4 a los roles existentes.
+- Punto de venta: búsqueda por lector de código de barras o por nombre, con la existencia vendible de la bodega
+  de la caja. Atajos F2 y F9, carrito que sobrevive a una recarga y cambio calculado.
+- Solo ventas de contado (efectivo, tarjeta, transferencia o combinados). Los descuentos requieren
+  `ventas.descontar`. Correlativo por caja (`C1-000001`). Una venta repetida por doble clic o reintento no se
+  duplica: se usa la clave de idempotencia.
+- La venta copia precio, impuesto y costo. Descuenta existencias por FEFO sin lotes vencidos. El IVA incluido
+  se desglosa por documento.
+- Anulación con motivo mientras el turno sigue abierto: la mercadería vuelve al mismo lote y con el mismo costo.
+- Caja: apertura con fondo, ingresos y retiros de efectivo, arqueo por denominaciones, y cierre con diferencia
+  que exige observación. Incluye historial de turnos y corte imprimible.
+- Comprobantes: ticket de 80 mm y hoja carta, con impresión automática desde el punto de venta. Por ahora son
+  comprobantes internos, no documentos tributarios: el DTE llega en H8.
+- Permisos `ventas.*` y `caja.*`. El menú «Comercial» empieza por Punto de venta, Caja y Ventas.
+
 ## [Sin publicar] — H3: inventario comercial y compras (rama `ERP_Desarrollo`)
 
 ### Agregado

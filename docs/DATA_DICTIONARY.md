@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `b8b1099fd4d9`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `be6b77974db3`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -56,6 +56,11 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`instalacion`](#instalacion) | sincronizacion | instalacion | no | no | 4 |
 | [`cobros`](#cobros) | tesoreria | sucursal | sí | sí | 13 |
 | [`gastos`](#gastos) | tesoreria | sucursal | sí | sí | 16 |
+| [`movimientos_caja`](#movimientos_caja) | tesoreria | heredada | sí | no | 8 |
+| [`turnos_caja`](#turnos_caja) | tesoreria | sucursal | sí | sí | 17 |
+| [`venta_lineas`](#venta_lineas) | ventas | heredada | sí | no | 13 |
+| [`venta_pagos`](#venta_pagos) | ventas | heredada | sí | no | 6 |
+| [`ventas`](#ventas) | ventas | sucursal | sí | sí | 28 |
 
 ---
 
@@ -1176,3 +1181,160 @@ Pago efectivamente recibido de un cliente por un servicio.
 
 - `ck_gastos_categoria_valido`: `categoria IN ('combustible', 'mantenimiento', 'otro', 'peaje', 'viaticos')`
 - `ck_gastos_monto_positivo`: `monto > 0`
+
+---
+
+## movimientos_caja
+
+**Modelo:** `MovimientoCaja` · **Dominio:** tesoreria · **Alcance:** heredada (cabecera `turnos_caja`)  
+Entrada o salida de efectivo que no es una venta (cambio adicional, retiro a bóveda, pago menor).
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `turno_id` | INTEGER | NN · I · FK → `turnos_caja.id` |  |
+| `tipo` | STRING(10) | NN |  |
+| `monto` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `motivo` | STRING(255) | NN |  |
+| `fecha` | DATETIME | NN | `ahora()` |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_movimientos_caja_monto_positivo`: `monto > 0`
+- `ck_movimientos_caja_tipo_valido`: `tipo IN ('ingreso', 'retiro')`
+
+---
+
+## turnos_caja
+
+**Modelo:** `TurnoCaja` · **Dominio:** tesoreria · **Alcance:** sucursal  
+Periodo de trabajo de un cajero en una caja, desde la apertura con fondo hasta el arqueo.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `punto_venta_id` | INTEGER | NN · I · FK → `puntos_venta.id` |  |
+| `usuario_id` | INTEGER | NN · FK → `usuarios.id` |  |
+| `estado` | STRING(10) | NN | `'abierto'` |
+| `abierto_en` | DATETIME | NN · I | `ahora()` |
+| `fondo_inicial` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `cerrado_en` | DATETIME |  |  |
+| `cerrado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `total_ventas` | Decimal(2) → BIGINT ×10^2 |  |  |
+| `efectivo_esperado` | Decimal(2) → BIGINT ×10^2 |  |  |
+| `efectivo_contado` | Decimal(2) → BIGINT ×10^2 |  |  |
+| `diferencia` | Decimal(2) → BIGINT ×10^2 |  |  |
+| `observaciones` | TEXT |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_turnos_caja_cierre_completo`: `estado = 'abierto' OR (cerrado_en IS NOT NULL AND efectivo_contado IS NOT NULL)`
+- `ck_turnos_caja_contado_no_negativo`: `efectivo_contado IS NULL OR efectivo_contado >= 0`
+- `ck_turnos_caja_estado_valido`: `estado IN ('abierto', 'cerrado')`
+- `ck_turnos_caja_fondo_no_negativo`: `fondo_inicial >= 0`
+
+---
+
+## venta_lineas
+
+**Modelo:** `VentaLinea` · **Dominio:** ventas · **Alcance:** heredada (cabecera `ventas`)  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `venta_id` | INTEGER | NN · I · FK → `ventas.id` |  |
+| `producto_id` | INTEGER | NN · I · FK → `productos.id` |  |
+| `presentacion_id` | INTEGER | NN · FK → `presentaciones.id` |  |
+| `descripcion` | STRING(220) | NN |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `factor` | Decimal(9) → BIGINT ×10^9 | NN |  |
+| `precio_unitario` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `descuento` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `total` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `impuesto` | STRING(10) | NN |  |
+| `costo_unitario` | Decimal(4) → BIGINT ×10^4 | NN |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_venta_lineas_cantidad_positiva`: `cantidad > 0`
+- `ck_venta_lineas_factor_positivo`: `factor > 0`
+- `ck_venta_lineas_importes_no_negativos`: `precio_unitario >= 0 AND descuento >= 0 AND total >= 0 AND costo_unitario >= 0`
+- `ck_venta_lineas_impuesto_valido`: `impuesto IN ('exento', 'gravado')`
+
+---
+
+## venta_pagos
+
+**Modelo:** `VentaPago` · **Dominio:** ventas · **Alcance:** heredada (cabecera `ventas`)  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `venta_id` | INTEGER | NN · I · FK → `ventas.id` |  |
+| `forma` | STRING(15) | NN |  |
+| `monto` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `referencia` | STRING(60) |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_venta_pagos_forma_valido`: `forma IN ('efectivo', 'tarjeta', 'transferencia')`
+- `ck_venta_pagos_monto_positivo`: `monto > 0`
+
+---
+
+## ventas
+
+**Modelo:** `Venta` · **Dominio:** ventas · **Alcance:** sucursal  
+Venta de contado en una caja. El total incluye IVA; ``gravado`` y ``exento`` lo desglosan.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `punto_venta_id` | INTEGER | NN · FK → `puntos_venta.id` |  |
+| `turno_id` | INTEGER | NN · I · FK → `turnos_caja.id` |  |
+| `bodega_id` | INTEGER | NN · FK → `bodegas.id` |  |
+| `numero` | INTEGER | NN |  |
+| `codigo` | STRING(30) | NN · U |  |
+| `tipo_documento` | STRING(10) | NN | `'ticket'` |
+| `fecha` | DATETIME | NN · I | `ahora()` |
+| `cliente_id` | INTEGER | FK → `clientes.id` |  |
+| `cliente_nombre` | STRING(150) | NN | `'Consumidor final'` |
+| `cliente_documento` | STRING(30) |  |  |
+| `gravado` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `exento` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `iva` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `descuento` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `total` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `costo_total` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `recibido` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `cambio` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `estado` | STRING(12) | NN | `'completada'` |
+| `usuario_id` | INTEGER | NN · FK → `usuarios.id` |  |
+| `anulada_en` | DATETIME |  |  |
+| `anulada_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `motivo_anulacion` | STRING(255) |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_ventas_efectivo_no_negativo`: `recibido >= 0 AND cambio >= 0`
+- `ck_ventas_estado_valido`: `estado IN ('anulada', 'completada')`
+- `ck_ventas_importes_no_negativos`: `gravado >= 0 AND exento >= 0 AND iva >= 0 AND descuento >= 0 AND costo_total >= 0`
+- `ck_ventas_numero_positivo`: `numero > 0`
+- `ck_ventas_tipo_documento_valido`: `tipo_documento IN ('ticket')`
+- `ck_ventas_total_cuadra`: `total = gravado + exento`
+
+**Únicos compuestos**
+
+- `uq_ventas_punto_numero`: (punto_venta_id, numero)

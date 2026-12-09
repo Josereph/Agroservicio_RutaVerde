@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Venta {{ venta.codigo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ventas.listado') }}">Ventas</a></li><li class="breadcrumb-item active">{{ venta.codigo }}</li>{% endblock %}
+{% block content %}
+{% call encabezado('Venta ' ~ venta.codigo, venta.fecha|fecha_hora ~ ' · ' ~ venta.punto_venta.nombre ~ ' · ' ~ venta.usuario.nombre, 'receipt') %}
+  <a href="{{ url_for('ventas.ticket', id=venta.id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer"></i> Ticket</a>
+  <a href="{{ url_for('ventas.comprobante', id=venta.id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-text"></i> Hoja carta</a>
+{% endcall %}
+{% if venta.estado == 'anulada' %}<div class="alert alert-secondary">Anulada el {{ venta.anulada_en|fecha_hora }} por {{ venta.anulada_por.nombre }}: {{ venta.motivo_anulacion }}</div>{% endif %}
+<p><strong>Cliente:</strong> {{ venta.cliente_nombre }}{% if venta.cliente_documento %} · {{ venta.cliente_documento }}{% endif %}</p>
+<div class="card mb-3"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Producto</th><th class="text-end">Cantidad</th><th class="text-end">Precio</th><th class="text-end">Descuento</th><th class="text-end">Total</th>{% if puede('compras.ver') %}<th class="text-end">Costo</th>{% endif %}</tr></thead>
+  <tbody>{% for l in venta.lineas %}<tr><td>{{ l.descripcion }}{% if l.impuesto == 'exento' %} <span class="badge text-bg-light">Exento</span>{% endif %}</td>
+    <td class="text-end">{{ l.cantidad|numero(3) }}</td><td class="text-end">{{ l.precio_unitario|dinero }}</td><td class="text-end">{{ l.descuento|dinero if l.descuento > 0 else '—' }}</td>
+    <td class="text-end">{{ l.total|dinero }}</td>{% if puede('compras.ver') %}<td class="text-end text-muted">{{ (l.cantidad_base * l.costo_unitario)|dinero }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  <tfoot>
+    {% if venta.exento > 0 %}<tr><th colspan="4" class="text-end">Exento</th><th class="text-end">{{ venta.exento|dinero }}</th></tr>{% endif %}
+    <tr><th colspan="4" class="text-end">IVA incluido</th><th class="text-end">{{ venta.iva|dinero }}</th></tr>
+    <tr><th colspan="4" class="text-end">Total</th><th class="text-end fs-5">{{ venta.total|dinero }}</th>{% if puede('compras.ver') %}<th class="text-end text-muted small">Ganancia {{ venta.ganancia|dinero }}</th>{% endif %}</tr>
+  </tfoot></table></div></div>
+<div class="card mb-3"><div class="card-body small">{% for p in venta.pagos %}<div>{{ FORMAS[p.forma] }}{% if p.referencia %} ({{ p.referencia }}){% endif %}: <strong>{{ p.monto|dinero }}</strong></div>{% endfor %}
+  {% if venta.recibido > 0 %}<div class="text-muted">Efectivo recibido {{ venta.recibido|dinero }} · cambio {{ venta.cambio|dinero }}</div>{% endif %}</div></div>
+{% if venta.estado == 'completada' and puede('ventas.anular') %}
+  {% if venta.turno.abierto %}
+  <form method="post" action="{{ url_for('ventas.anular', id=venta.id) }}" class="card" data-confirmar="¿Anular la venta {{ venta.codigo }}? La mercadería regresará al inventario y el efectivo saldrá de la caja."><div class="card-body row g-2 align-items-end">
+    {{ csrf() }}
+    <div class="col-md-9"><label class="form-label" for="motivo">Motivo de la anulación</label><input id="motivo" name="motivo" class="form-control" maxlength="200" required></div>
+    <div class="col-md-3 d-grid"><button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Anular venta</button></div>
+  </div></form>
+  {% else %}<p class="small text-muted">El turno de esta venta ya se cerró; ya no se puede anular.</p>{% endif %}
+{% endif %}
+{% endblock %}

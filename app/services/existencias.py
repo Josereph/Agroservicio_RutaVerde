@@ -51,6 +51,19 @@ def por_producto(producto_ids=None) -> dict[int, Decimal]:
     return {pid: _suma(total) for pid, total in consulta}
 
 
+def vendibles(producto_ids, bodega: Bodega) -> dict[int, Decimal]:
+    """{producto_id: existencia vendible} en una bodega: excluye lotes vencidos."""
+    ids = list(producto_ids)
+    if not ids:
+        return {}
+    consulta = (db.session.query(Existencia.producto_id, func.sum(Existencia.cantidad))
+                .outerjoin(Lote, Existencia.lote_id == Lote.id)
+                .filter(Existencia.producto_id.in_(ids), Existencia.bodega_id == bodega.id,
+                        (Lote.vencimiento.is_(None)) | (Lote.vencimiento >= date.today()))
+                .group_by(Existencia.producto_id))
+    return {pid: _suma(total) for pid, total in consulta}
+
+
 def detalle(producto: Producto) -> list[Existencia]:
     return (Existencia.query.filter(Existencia.producto_id == producto.id, Existencia.cantidad > 0)
             .outerjoin(Lote, Existencia.lote_id == Lote.id)
