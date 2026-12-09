@@ -14,6 +14,12 @@ from app.extensions import db  # noqa: E402
 import app.models as modelos  # noqa: E402,F401
 from app.arquitectura import TABLAS  # noqa: E402
 from app.utils.tipos import DecimalEscalado  # noqa: E402
+from alembic.config import Config as ConfigAlembic  # noqa: E402
+from alembic.script import ScriptDirectory  # noqa: E402
+
+_alembic = ConfigAlembic()
+_alembic.set_main_option('script_location', str(raiz / 'migrations'))
+REVISION = ScriptDirectory.from_config(_alembic).get_current_head()
 
 clases = {m.class_.__tablename__: m.class_ for m in db.Model.registry.mappers}
 
@@ -47,7 +53,7 @@ lineas = [
     '# Diccionario de datos',
     '',
     '> **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de',
-    '> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `a7f3c2d91b40`. Si cambias un modelo,',
+    f'> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `{REVISION}`. Si cambias un modelo,',
     '> regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.',
     '',
     'Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,',

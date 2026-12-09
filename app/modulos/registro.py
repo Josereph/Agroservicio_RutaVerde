@@ -53,6 +53,7 @@ MODULOS: tuple[ModuloWeb, ...] = (
     ModuloWeb('finanzas', 'tesoreria', 'Cobros y gastos operativos'),
     ModuloWeb('alertas', 'automatizacion', 'Alertas internas'),
     ModuloWeb('reportes', 'reportes', 'Reportes y exportaciones'),
+    ModuloWeb('empresa', 'empresas', 'Empresa, sucursales, bodegas y cajas'),
     ModuloWeb('admin', 'administracion', 'Usuarios, roles, configuración, auditoría y respaldos'),
 )
 
@@ -81,6 +82,7 @@ MENU: tuple[SeccionMenu, ...] = (
     )),
     SeccionMenu('Administración', (
         EntradaMenu('admin.usuarios', 'person-gear', 'Usuarios y roles', 'admin.usuario', 'usuarios.admin'),
+        EntradaMenu('empresa.inicio', 'building', 'Empresa y cajas', 'empresa.', 'empresa.admin'),
         EntradaMenu('admin.configuracion', 'sliders', 'Configuración', 'admin.config', 'config.admin'),
         EntradaMenu('admin.auditoria', 'journal-text', 'Auditoría', 'admin.auditoria', 'auditoria.ver'),
         EntradaMenu('admin.respaldos', 'database-check', 'Respaldos', 'admin.respaldo', 'respaldos.admin'),

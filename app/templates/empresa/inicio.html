@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado %}
+{% block title %}Empresa y cajas{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">Empresa y cajas</li>{% endblock %}
+{% block content %}
+{% call encabezado('Empresa y cajas', 'Datos fiscales, sucursales, bodegas y puntos de venta', 'building') %}
+  <a href="{{ url_for('empresa.editar') }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar datos</a>
+  <a href="{{ url_for('empresa.sucursal_nueva') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nueva sucursal</a>
+{% endcall %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">{{ empresa.nombre_comercial }}</h2>
+  <dl class="row mb-0 small">
+    <dt class="col-sm-3">Razón social</dt><dd class="col-sm-9">{{ empresa.razon_social or '—' }}</dd>
+    <dt class="col-sm-3">NIT / NRC</dt><dd class="col-sm-9">{{ empresa.nit or '—' }} / {{ empresa.nrc or '—' }}</dd>
+    <dt class="col-sm-3">Actividad económica</dt><dd class="col-sm-9">{% if empresa.actividad_codigo %}{{ empresa.actividad_codigo }} — {% endif %}{{ empresa.actividad_descripcion or '—' }}</dd>
+    <dt class="col-sm-3">Dirección</dt><dd class="col-sm-9">{{ empresa.direccion or '—' }}{% if empresa.municipio %}, {{ empresa.municipio.nombre_completo }}{% endif %}</dd>
+    <dt class="col-sm-3">Contacto</dt><dd class="col-sm-9">{{ empresa.telefono or '—' }} · {{ empresa.correo or '—' }}</dd>
+  </dl>
+  {% if not empresa.nit or not empresa.nrc %}<div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-info-circle"></i> Completa NIT, NRC y actividad económica: los necesitará la facturación electrónica.</div>{% endif %}
+</div></div>
+{% for s in empresa.sucursales %}
+<div class="card mb-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <div><strong>{{ s.nombre }}</strong> <span class="badge text-bg-light">{{ Sucursal.TIPOS[s.tipo] }}</span>
+      {% if not s.activo %}<span class="badge text-bg-secondary">Inactiva</span>{% endif %}
+      {% if s.codigo_establecimiento %}<span class="small text-muted">· Establecimiento {{ s.codigo_establecimiento }}</span>{% endif %}</div>
+    <a href="{{ url_for('empresa.sucursal_editar', id=s.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>
+  </div>
+  <div class="card-body row g-3">
+    <div class="col-md-6">
+      <div class="d-flex justify-content-between"><h3 class="h6">Cajas (puntos de venta)</h3>
+        <a href="{{ url_for('empresa.caja_nueva', id=s.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-plus"></i> Caja</a></div>
+      <table class="table table-sm mb-0"><thead><tr><th>Caja</th><th>Prefijo</th><th>Bodega</th><th class="text-end">Último número</th><th></th></tr></thead><tbody>
+      {% for p in s.puntos_venta %}<tr class="{{ 'text-muted' if not p.activo }}"><td>{{ p.nombre }}{% if not p.activo %} (inactiva){% endif %}</td><td>{{ p.prefijo }}</td><td>{{ p.bodega.nombre }}</td><td class="text-end">{{ p.ultimo_numero }}</td>
+        <td class="text-end"><a href="{{ url_for('empresa.caja_editar', id=p.id) }}" aria-label="Editar caja"><i class="bi bi-pencil"></i></a></td></tr>
+      {% else %}<tr><td colspan="5" class="text-muted">Sin cajas.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    <div class="col-md-6">
+      <div class="d-flex justify-content-between"><h3 class="h6">Bodegas</h3>
+        <a href="{{ url_for('empresa.bodega_nueva', id=s.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-plus"></i> Bodega</a></div>
+      <table class="table table-sm mb-0"><tbody>
+      {% for b in s.bodegas %}<tr class="{{ 'text-muted' if not b.activo }}"><td>{{ b.nombre }}{% if not b.activo %} (inactiva){% endif %}</td>
+        <td class="text-end"><a href="{{ url_for('empresa.bodega_editar', id=b.id) }}" aria-label="Editar bodega"><i class="bi bi-pencil"></i></a></td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

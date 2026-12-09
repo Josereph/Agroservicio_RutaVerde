@@ -126,7 +126,7 @@ def test_migracion_conserva_todos_los_datos_existentes(app_migrada):
     esquema_anterior = set(inspect(_db.engine).get_table_names()) - {'alembic_version'}
     assert set(tablas) == esquema_anterior                         # se puebla cada tabla del esquema anterior
 
-    upgrade()
+    upgrade(revision=REV_FASE2)
 
     assert _revision() == REV_FASE2
     assert _foto(tablas) == antes                                  # ningún valor anterior cambió ni se perdió
@@ -176,11 +176,11 @@ def test_migracion_se_detiene_sin_cambios_si_hay_datos_invalidos(app_migrada):
 
 def test_downgrade_y_upgrade_de_ida_y_vuelta(app_migrada):
     _insertar(FILAS)
-    upgrade()
+    upgrade(revision=REV_FASE2)
     downgrade(revision=REV_ANTERIOR)
     assert _revision() == REV_ANTERIOR
     assert _db.session.execute(text('SELECT COUNT(*) FROM servicios')).scalar() == 1
-    upgrade()
+    upgrade(revision=REV_FASE2)
     assert _revision() == REV_FASE2
     assert _db.session.execute(text('SELECT COUNT(*) FROM unidades_medida')).scalar() == 20
 
@@ -205,10 +205,11 @@ def test_restaurar_respaldo_anterior_a_la_fase2_lo_actualiza(tmp_path, app_migra
     destino.close()
     zip_viejo = _respaldo_de(viejo, tmp_path / 'viejo.zip', REV_ANTERIOR)
 
-    upgrade()                                     # la instalación actual ya está en la Fase 2
+    upgrade()                                     # la instalación actual ya está en la última revisión
     respaldos.restaurar(zip_viejo)
 
-    assert _revision() == REV_FASE2
+    cabeza, _ = respaldos._historial_migraciones()
+    assert _revision() == cabeza                  # migrado hasta la revisión actual (incluye la Fase 2)
     cliente = _db.session.get(Cliente, 1)
     assert cliente.nombre == 'Cooperativa El Progreso' and es_uuid(cliente.uuid)
     assert _db.session.execute(text("SELECT COUNT(*) FROM auditoria WHERE accion = 'restaurar_respaldo'")).scalar() == 1

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, encabezado %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('empresa.inicio') }}">Empresa y cajas</a></li>
+<li class="breadcrumb-item active">{{ titulo }}</li>{% endblock %}
+{% block content %}
+{{ encabezado(titulo, None, 'building') }}
+<form method="post" novalidate class="card">
+  <div class="card-body">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      {% for f in form if f.type not in ['CSRFTokenField', 'HiddenField'] %}
+        {{ campo(f, 'col-12' if f.name in ['direccion', 'actividad_descripcion'] else 'col-md-6') }}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2">
+    <button class="btn btn-success" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+    <a href="{{ volver }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

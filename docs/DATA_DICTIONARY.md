@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `a7f3c2d91b40`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `cfb46d7c3d5b`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -21,6 +21,10 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`auditoria`](#auditoria) | auditoria | empresa | sí | no | 11 |
 | [`alertas`](#alertas) | automatizacion | empresa | no | no | 14 |
 | [`clientes`](#clientes) | clientes | empresa | sí | sí | 16 |
+| [`bodegas`](#bodegas) | empresas | sucursal | sí | sí | 8 |
+| [`empresas`](#empresas) | empresas | global | sí | sí | 16 |
+| [`puntos_venta`](#puntos_venta) | empresas | sucursal | sí | sí | 12 |
+| [`sucursales`](#sucursales) | empresas | empresa | sí | sí | 13 |
 | [`inventario_items`](#inventario_items) | inventario | empresa | sí | sí | 13 |
 | [`inventario_movimientos`](#inventario_movimientos) | inventario | sucursal | sí | no | 11 |
 | [`conductores`](#conductores) | logistica | empresa | sí | sí | 14 |
@@ -202,6 +206,112 @@ Alerta interna. ``clave`` identifica la condición que la origina para no duplic
 **Restricciones CHECK**
 
 - `ck_clientes_tipo_valido`: `tipo IN ('empresa', 'particular')`
+
+---
+
+## bodegas
+
+**Modelo:** `Bodega` · **Dominio:** empresas · **Alcance:** sucursal  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `sucursal_id` | INTEGER | NN · I · FK → `sucursales.id` |  |
+| `nombre` | STRING(80) | NN |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Únicos compuestos**
+
+- `uq_bodegas_sucursal_nombre`: (sucursal_id, nombre)
+
+---
+
+## empresas
+
+**Modelo:** `Empresa` · **Dominio:** empresas · **Alcance:** global  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `nombre_comercial` | STRING(150) | NN |  |
+| `razon_social` | STRING(200) |  |  |
+| `nit` | STRING(20) | U |  |
+| `nrc` | STRING(20) |  |  |
+| `actividad_codigo` | STRING(10) |  |  |
+| `actividad_descripcion` | STRING(200) |  |  |
+| `municipio_id` | INTEGER | FK → `municipios.id` |  |
+| `direccion` | STRING(255) |  |  |
+| `telefono` | STRING(30) |  |  |
+| `correo` | STRING(150) |  |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+---
+
+## puntos_venta
+
+**Modelo:** `PuntoVenta` · **Dominio:** empresas · **Alcance:** sucursal  
+Caja o terminal de venta. Numera sus propios documentos.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `sucursal_id` | INTEGER | NN · I · FK → `sucursales.id` |  |
+| `bodega_id` | INTEGER | NN · FK → `bodegas.id` |  |
+| `nombre` | STRING(60) | NN |  |
+| `codigo_hacienda` | STRING(10) |  |  |
+| `prefijo` | STRING(10) | NN |  |
+| `ultimo_numero` | INTEGER | NN | servidor `0`, `0` |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_puntos_venta_ultimo_numero_no_negativo`: `ultimo_numero >= 0`
+
+**Únicos compuestos**
+
+- `uq_puntos_venta_sucursal_nombre`: (sucursal_id, nombre)
+
+---
+
+## sucursales
+
+**Modelo:** `Sucursal` · **Dominio:** empresas · **Alcance:** empresa  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `empresa_id` | INTEGER | NN · I · FK → `empresas.id` |  |
+| `nombre` | STRING(100) | NN |  |
+| `tipo` | STRING(12) | NN | `'casa_matriz'` |
+| `codigo_establecimiento` | STRING(10) |  |  |
+| `municipio_id` | INTEGER | FK → `municipios.id` |  |
+| `direccion` | STRING(255) |  |  |
+| `telefono` | STRING(30) |  |  |
+| `activo` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_sucursales_tipo_valido`: `tipo IN ('bodega', 'casa_matriz', 'sucursal')`
+
+**Únicos compuestos**
+
+- `uq_sucursales_empresa_nombre`: (empresa_id, nombre)
 
 ---
 

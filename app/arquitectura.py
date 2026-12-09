@@ -34,11 +34,11 @@ TRANSVERSALES = frozenset({'administracion', 'seguridad', 'auditoria', 'sincroni
 
 DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
     _d('administracion', 'Administración y configuración',
-       'Parámetros generales, catálogos base, instalación inicial.', '1-3', True, ['productos']),
+       'Parámetros generales, catálogos base, instalación inicial.', '1-3', True, ['productos', 'empresas']),
     _d('seguridad', 'Usuarios, roles y permisos',
        'Autenticación, autorización por permiso, sesiones, bloqueo por intentos.', '1-3', True),
     _d('empresas', 'Empresas y sucursales',
-       'Empresa, sucursal, bodega, terminal; contexto e aislamiento multiempresa.', '2-3'),
+       'Empresa, sucursal, bodega, punto de venta. Una empresa por instalación (ADR-0016).', 'H1', True),
     _d('clientes', 'Clientes y CRM',
        'Ficha del cliente, identificación fiscal, contactos, segmentación, historial.', '4+', True,
        ['empresas']),
@@ -123,6 +123,7 @@ SERVICIOS = {
     'reportes': 'reportes',
     'sincronizacion': 'sincronizacion',
     'unidades': 'productos',
+    'empresa': 'empresas',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe
@@ -199,6 +200,11 @@ TABLAS = {
     'configuracion': Tabla('administracion', 'empresa', False, False),
     'roles': Tabla('seguridad', 'empresa', True, True),
     'usuarios': Tabla('seguridad', 'global', True, True),   # identidad global + membresía por empresa (Fase 3)
+    # estructura empresarial (ADR-0016: una empresa por instalación)
+    'empresas': Tabla('empresas', 'global', True, True),
+    'sucursales': Tabla('empresas', 'empresa', True, True),
+    'bodegas': Tabla('empresas', 'sucursal', True, True),
+    'puntos_venta': Tabla('empresas', 'sucursal', True, True),
     # catálogos geográficos oficiales y técnicos
     'departamentos': Tabla('administracion', 'global', False, False),
     'municipios': Tabla('administracion', 'global', False, False),

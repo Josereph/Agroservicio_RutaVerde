@@ -19,6 +19,7 @@ se edita: si la decisión cambia, se escribe uno nuevo que lo **sustituye** y se
 | [0012](0012-fechas-y-zona-horaria.md) | Fechas y zona horaria | Aceptado | 2026-12-09 |
 | [0013](0013-precision-numerica-y-unidades.md) | Precisión numérica, redondeo y unidades de medida | Aceptado (implementado) | 2026-12-09 |
 | [0014](0014-bandeja-de-salida-e-idempotencia.md) | Bandeja de salida e idempotencia: implementación | Aceptado (implementado) | 2026-12-09 |
-| [0015](0015-alcance-de-tablas-multiempresa.md) | Alcance de cada tabla para multiempresa | Aceptado (clasificación implementada) | 2026-12-09 |
+| [0015](0015-alcance-de-tablas-multiempresa.md) | Alcance de cada tabla para multiempresa | Aceptado (clasificación implementada; columnas diferidas por 0016) | 2026-12-09 |
+| [0016](0016-una-empresa-por-instalacion.md) | Una empresa por instalación (multiempresa mínima) | Aceptado (implementado) | 2026-12-09 |
 
 Plantilla: copiar cualquier ADR y mantener las secciones.

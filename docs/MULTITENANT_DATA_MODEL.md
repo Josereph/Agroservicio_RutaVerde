@@ -3,6 +3,10 @@
 Estrategia: [ADR-0008](adr/0008-estrategia-multiempresa.md) (base compartida con `empresa_id`, compatible con una
 instalación por cliente). Clasificación de tablas: [ADR-0015](adr/0015-alcance-de-tablas-multiempresa.md).
 
+**Actualización H1 ([ADR-0016](adr/0016-una-empresa-por-instalacion.md)).** Existen `empresas`, `sucursales`,
+`bodegas` y `puntos_venta`; cada instalación atiende a una empresa. El resto de este documento (columnas
+`empresa_id`, FK compuestas, filtro ORM) se aplicará cuando exista la plataforma central compartida.
+
 **Estado.** En la Fase 2 **no se agregó `empresa_id`** a ninguna tabla. Lo implementado es la **clasificación**
 de cada tabla (declarada en `app/arquitectura.py → TABLAS` y verificada por
 `test_cada_tabla_esta_declarada_con_dominio_y_alcance`) y las piezas que no dependen de ella (identidad global,

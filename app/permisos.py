@@ -45,10 +45,11 @@ PERMISOS = {
     'auditoria.ver': 'Consultar el registro de auditoría',
     'usuarios.admin': 'Administrar usuarios y roles',
     'config.admin': 'Modificar la configuración general y catálogos',
+    'empresa.admin': 'Administrar datos de la empresa, sucursales, bodegas y cajas',
     'respaldos.admin': 'Crear y restaurar copias de seguridad',
 }
 
-_SOLO_ADMIN = {'usuarios.admin', 'config.admin', 'respaldos.admin'}
+_SOLO_ADMIN = {'usuarios.admin', 'config.admin', 'respaldos.admin', 'empresa.admin'}
 
 ROLES_PREDETERMINADOS = {
     'Administrador': ('Acceso total al sistema', set(PERMISOS)),

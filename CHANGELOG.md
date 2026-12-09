@@ -1,5 +1,14 @@
 # Changelog
 
+## [Sin publicar] — H1: estructura empresarial (rama `ERP_Desarrollo`)
+
+### Agregado
+- Tablas `empresas`, `sucursales`, `bodegas`, `puntos_venta` (migración `cfb46d7c3d5b`, crea empresa, casa matriz,
+  bodega principal y «Caja 1» a partir de la configuración existente).
+- Módulo web *Empresa y cajas* (permiso `empresa.admin`): datos fiscales, sucursales, bodegas y cajas con
+  prefijo y correlativo propio.
+- ADR-0016: una empresa por instalación.
+
 ## [Sin publicar] — Fase 2: diseño y fundamentos de la base de datos (rama `ERP_Fase2_BaseDatos`, 2026-12-09)
 
 ### Agregado

@@ -3,7 +3,7 @@
 Notación Mermaid `erDiagram`: `||--o{` uno (obligatorio) a muchos · `|o--o{` cero o uno (FK opcional) a muchos ·
 `|o--o|` cero o uno a cero o uno. La etiqueta es la columna FK del lado hijo.
 
-- **§1–2 (implementado):** corresponde exactamente a la revisión `a7f3c2d91b40`. La prueba
+- **§1–2 (implementado):** corresponde exactamente a la última revisión de `migrations/`. La prueba
   `test_diagrama_er_coincide_con_las_claves_foraneas` compara cada relación de esta sección con las FK reales
   de los modelos: si se agrega, quita o cambia una FK sin actualizar el diagrama, la prueba falla.
 - **§3 (diseñado):** dominios futuros de [DATABASE_DESIGN.md](DATABASE_DESIGN.md) §5. No existen todavía.
@@ -200,6 +200,47 @@ erDiagram
 `instalacion`, `eventos_salida` y `unidades_medida` no tienen FK: `eventos_salida` referencia la entidad por
 `entidad_uuid` (identidad global, no `id` local) y la instalación por `instalacion_uuid`; `configuracion`
 tampoco tiene relaciones.
+
+### 1.4 Estructura empresarial (H1)
+
+```mermaid
+erDiagram
+    empresas ||--o{ sucursales : "empresa_id"
+    sucursales ||--o{ bodegas : "sucursal_id"
+    sucursales ||--o{ puntos_venta : "sucursal_id"
+    bodegas ||--o{ puntos_venta : "bodega_id"
+    municipios |o--o{ empresas : "municipio_id"
+    municipios |o--o{ sucursales : "municipio_id"
+
+    empresas {
+        int id PK
+        string uuid UK
+        int version
+        string nit UK
+        string nrc
+        string actividad_codigo
+    }
+    sucursales {
+        int id PK
+        string uuid UK
+        int empresa_id FK "UK con nombre"
+        string tipo "CHECK"
+        string codigo_establecimiento "Hacienda"
+    }
+    bodegas {
+        int id PK
+        string uuid UK
+        int sucursal_id FK "UK con nombre"
+    }
+    puntos_venta {
+        int id PK
+        string uuid UK
+        int sucursal_id FK
+        int bodega_id FK "de dónde descuenta"
+        string prefijo
+        int ultimo_numero ">= 0, correlativo propio"
+    }
+```
 
 <!-- implementado:fin -->
 

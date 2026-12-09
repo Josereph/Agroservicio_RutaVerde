@@ -11,7 +11,7 @@ from app.extensions import db
 from app.models import Departamento, Municipio, NivelFragilidad, Rol, TipoServicio, TipoVehiculo
 from app.nucleo.errores import ReglaNegocioError
 from app.permisos import PERMISOS, ROLES_PREDETERMINADOS
-from app.services import configuracion, sincronizacion, unidades
+from app.services import configuracion, empresa, sincronizacion, unidades
 
 DEPARTAMENTOS = {
     1: 'Ahuachapán', 2: 'Santa Ana', 3: 'Sonsonate', 4: 'Chalatenango', 5: 'Cuscatlán',
@@ -89,6 +89,7 @@ def inicializar_datos():
         db.session.add_all(NivelFragilidad(nombre=n, descripcion=d, orden=i)
                            for i, (n, d) in enumerate(FRAGILIDADES))
     db.session.flush()
+    empresa.asegurar_estructura()
 
 
 def instalar(empresa_nombre: str, username: str, nombre: str, password: str):
@@ -100,6 +101,9 @@ def instalar(empresa_nombre: str, username: str, nombre: str, password: str):
     rol = Rol.query.filter_by(nombre='Administrador').one()
     admin = usuarios.crear({'username': username, 'nombre': nombre, 'rol_id': rol.id,
                             'debe_cambiar_password': False}, password, actor=None)
-    configuracion.guardar({'empresa_nombre': (empresa_nombre or '').strip()})
+    nombre_empresa = (empresa_nombre or '').strip()
+    configuracion.guardar({'empresa_nombre': nombre_empresa})
+    if nombre_empresa:
+        empresa.empresa_actual().nombre_comercial = nombre_empresa
     auditoria.registrar('instalacion', 'sistema', None, 'Instalación inicial completada', usuario=admin)
     return admin
