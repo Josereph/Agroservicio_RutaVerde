@@ -1,5 +1,11 @@
 # Changelog
 
+## [Sin publicar] — Menú lateral (rama `ERP_Desarrollo`)
+
+### Corregido
+- El menú lateral conserva su desplazamiento al cambiar de página: elegir una de las últimas opciones ya no lo
+  devuelve al inicio. Sin posición guardada, muestra la opción activa.
+
 ## [Sin publicar] — Conteo físico de inventario (rama `ERP_Desarrollo`)
 
 ### Agregado

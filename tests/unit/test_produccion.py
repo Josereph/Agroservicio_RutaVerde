@@ -200,3 +200,11 @@ def test_sidebar_conserva_su_fondo_en_pantallas_grandes():
     css = (Path(__file__).resolve().parents[2] / 'app' / 'static' / 'css' / 'app.css').read_text(encoding='utf-8')
     escritorio = css.split('@media (min-width: 992px)')[1].split('@media')[0]
     assert '.rv-sidebar.offcanvas-lg { background-color: var(--rv-verde-oscuro) !important; }' in escritorio
+
+
+def test_menu_lateral_conserva_su_desplazamiento_entre_paginas(cliente_admin):
+    """Al elegir una de las últimas opciones, el menú volvía al inicio (probado en Chrome sin interfaz)."""
+    js = (Path(__file__).resolve().parents[2] / 'app' / 'static' / 'js' / 'app.js').read_text(encoding='utf-8')
+    assert "getElementById('rvSidebar')" in js and 'sessionStorage' in js and "'pagehide'" in js
+    pagina = cliente_admin.get('/admin/respaldos').get_data(as_text=True)
+    assert 'id="rvSidebar"' in pagina and 'js/app.js' in pagina

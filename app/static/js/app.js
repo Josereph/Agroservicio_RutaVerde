@@ -36,4 +36,31 @@
       });
     });
   });
+
+  // Menú lateral: al cambiar de página conserva la posición del desplazamiento (antes volvía al inicio y
+  // las últimas opciones quedaban fuera de la vista). Sin posición guardada, muestra el enlace activo.
+  var menu = document.getElementById('rvSidebar');
+  if (menu) {
+    var CLAVE = 'rv-menu-scroll';
+    var guardar = function () {
+      try { sessionStorage.setItem(CLAVE, String(menu.scrollTop)); } catch (e) { /* almacenamiento no disponible */ }
+    };
+    var guardado = null;
+    try { guardado = sessionStorage.getItem(CLAVE); } catch (e) { /* almacenamiento no disponible */ }
+    if (guardado !== null) {
+      menu.scrollTop = parseInt(guardado, 10) || 0;
+    }
+    var activo = menu.querySelector('.nav-link.active');
+    if (activo) {
+      var caja = menu.getBoundingClientRect();
+      var enlace = activo.getBoundingClientRect();
+      if (enlace.top < caja.top || enlace.bottom > caja.bottom) {
+        menu.scrollTop += (enlace.top - caja.top) - (caja.height - enlace.height) / 2;
+      }
+    }
+    menu.addEventListener('click', function (evento) {
+      if (evento.target.closest('a')) { guardar(); }
+    });
+    window.addEventListener('pagehide', guardar);
+  }
 })();
