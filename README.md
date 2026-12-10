@@ -17,7 +17,8 @@ La facturación electrónica (DTE) está pendiente. La hoja de ruta hacia el ERP
 
 ## Instalación en un agroservicio
 
-Con el paquete de instalación (`scripts/empaquetar.py`) y `instalador\instalar.ps1`: ver
+Se genera el paquete con `scripts/empaquetar.py`, se descomprime en la PC servidor y se hace doble clic en
+`INSTALAR.bat` (para quitarlo, `DESINSTALAR.bat`). Ver
 [docs/INSTALACION.md](docs/INSTALACION.md). El uso diario está en [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Instalación para desarrollo (PowerShell)

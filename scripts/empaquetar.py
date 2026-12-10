@@ -20,7 +20,7 @@ sys.path.insert(0, str(RAIZ))
 from app.version import VERSION  # noqa: E402
 
 CARPETAS = ('app', 'migrations', 'instalador', 'docs')
-ARCHIVOS = ('run.py', 'requirements.txt', 'README.md', 'CHANGELOG.md')
+ARCHIVOS = ('INSTALAR.bat', 'DESINSTALAR.bat', 'run.py', 'requirements.txt', 'README.md', 'CHANGELOG.md')
 EXCLUIR_PARTES = {'__pycache__', '.pytest_cache'}
 EXCLUIR_SUFIJOS = {'.pyc', '.pyo', '.db', '.db-wal', '.db-shm', '.log'}
 PREFIJO = 'RutaVerde'

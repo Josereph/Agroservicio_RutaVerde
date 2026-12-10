@@ -195,8 +195,8 @@ cambios de precio, usuarios, respaldos y otros. Sirve para aclarar diferencias.
 
 | Qué pasa | Qué hacer |
 |---|---|
-| «No se puede acceder a este sitio» | El servidor está apagado. En la PC servidor, doble clic en el acceso «Ruta Verde» o ejecute `instalador\iniciar.ps1`. Si sigue igual, `instalador\diagnostico.ps1` (ver [INSTALACION.md](INSTALACION.md)). |
-| Las otras PC no entran pero la PC servidor sí | La PC servidor cambió de IP o el firewall bloquea el puerto. Fije la IP en el router y vuelva a ejecutar el instalador como administrador. |
+| «No se puede acceder a este sitio» | El servidor está apagado. En la PC servidor, cierre sesión de Windows y vuelva a entrar (arranca solo) o ejecute `instalador\iniciar.ps1`. Si sigue igual, `instalador\diagnostico.ps1` (ver [INSTALACION.md](INSTALACION.md)). |
+| Las otras PC no entran pero la PC servidor sí | La PC servidor cambió de IP o el firewall bloquea el puerto. Fije la IP en el router y vuelva a ejecutar `INSTALAR.bat` aceptando el permiso de administrador. |
 | «Debe abrir un turno» al vender | Caja → Abrir turno. |
 | No deja anular la venta | El turno de esa venta ya se cerró. La corrección se hace con una nueva operación y un ajuste autorizado por el supervisor. |
 | No deja vender: «existencia insuficiente» | Revise Existencias. Si falta registrar una compra, regístrela. Si el conteo físico es distinto, haga un ajuste por conteo. |

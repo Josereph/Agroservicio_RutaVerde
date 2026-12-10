@@ -35,4 +35,5 @@ instance/tmp/
 # Empaquetado
 build/
 dist/
+.instalacion
 *.spec

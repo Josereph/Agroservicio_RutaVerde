@@ -3,6 +3,10 @@
 ## [Sin publicar] — H9: producción comercial, versión 1.0.0 (rama `ERP_Desarrollo`)
 
 ### Agregado
+- **Instalación con doble clic**:
+  - `INSTALAR.bat` pide permiso de administrador e instala todo. Sin permiso, instala igual pero sin firewall.
+  - `DESINSTALAR.bat` pregunta si conservar los datos (recomendado) o borrar todo. Borrar todo exige escribir
+    `BORRAR`, deja un respaldo final en el escritorio y elimina la carpeta. Si el respaldo falla, no borra nada.
 - **Instalador para Windows** (`instalador/`, PowerShell 5.1):
   - `instalar.ps1`: detecta o instala Python, crea el entorno, instala dependencias (también sin internet
     desde `paquetes/`), crea `.env` y la base, abre el firewall solo en red privada, configura el arranque

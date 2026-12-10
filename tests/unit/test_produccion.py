@@ -170,9 +170,26 @@ def test_empaquetador_incluye_lo_necesario_y_excluye_datos():
     modulo = importlib.util.module_from_spec(especificacion)
     especificacion.loader.exec_module(modulo)
     archivos = {p.relative_to(modulo.RAIZ).as_posix() for p in modulo._archivos()}
-    for necesario in ('run.py', 'requirements.txt', 'instalador/instalar.ps1', 'app/__init__.py',
+    for necesario in ('INSTALAR.bat', 'DESINSTALAR.bat', 'run.py', 'requirements.txt', 'instalador/instalar.ps1', 'app/__init__.py',
                       'docs/MANUAL.md', 'docs/INSTALACION.md'):
         assert necesario in archivos
     assert any(a.startswith('migrations/versions/') for a in archivos)
     assert not any(a.startswith(('instance/', '.venv/', '.git/', 'tests/')) or a.endswith(('.pyc', '.db', '.env'))
                    or '__pycache__' in a for a in archivos)
+
+
+def test_desinstalar_nunca_borra_la_carpeta_del_codigo_fuente():
+    """DESINSTALAR.bat borró una vez la carpeta del proyecto: debe negarse ante .git y exigir la marca."""
+    raiz = Path(__file__).resolve().parents[2]
+    bat = (raiz / 'DESINSTALAR.bat').read_text(encoding='ascii')
+    previo, borrado = bat.split(':borrar_carpeta')
+    assert r'if exist "%RAIZ%\.git"' in previo.split('desinstalar.ps1" -Preguntar')[0]
+    lineas = borrado.splitlines()
+    rmdir = next(i for i, l in enumerate(lineas) if 'rmdir' in l)
+    guardas = '\n'.join(lineas[:rmdir])
+    assert r'if exist "%RAIZ%\.git" exit /b 1' in guardas
+    assert r'if not exist "%RAIZ%\.instalacion" exit /b 1' in guardas
+    ps = (raiz / 'instalador' / 'desinstalar.ps1').read_text(encoding='utf-8-sig')
+    assert ps.index("Join-Path $Raiz '.git'") < ps.index('Detener-Servidor')
+    assert 'Test-Path $Marca' in ps
+    assert "'.instalacion'" in (raiz / 'instalador' / 'instalar.ps1').read_text(encoding='utf-8-sig')

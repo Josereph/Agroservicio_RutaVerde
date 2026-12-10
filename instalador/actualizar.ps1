@@ -37,7 +37,7 @@ foreach ($carpeta in @('app', 'migrations', 'instalador', 'docs')) {
         if ($LASTEXITCODE -ge 8) { throw "Falló la copia de $carpeta" }
     }
 }
-foreach ($archivo in @('run.py', 'requirements.txt', 'README.md', 'CHANGELOG.md')) {
+foreach ($archivo in @('run.py', 'requirements.txt', 'README.md', 'CHANGELOG.md', 'INSTALAR.bat', 'DESINSTALAR.bat')) {
     $origen = Join-Path $Nueva $archivo
     if (Test-Path $origen) { Copy-Item $origen (Join-Path $Instalacion $archivo) -Force }
 }

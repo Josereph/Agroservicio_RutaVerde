@@ -14,6 +14,8 @@
   6. Arranque automático del servidor al iniciar sesión y accesos directos en el escritorio.
   7. Inicia el servidor y abre la instalación inicial (empresa y administrador).
 
+  Lo normal es ejecutarlo con doble clic en INSTALAR.bat (pide permiso de administrador).
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File instalador\instalar.ps1
 .EXAMPLE
@@ -29,6 +31,8 @@ param(
 . "$PSScriptRoot\comun.ps1"
 
 Write-Host "Instalación de $Nombre en $Raiz" -ForegroundColor Cyan
+# Archivos descargados de internet: Windows los marca y PowerShell podría negarse a cargarlos.
+Get-ChildItem $Raiz -Recurse -File -Include *.ps1, *.bat | Unblock-File -ErrorAction SilentlyContinue
 if ($Raiz -match '\s') { Escribir-Aviso 'La ruta tiene espacios; funciona, pero se recomienda C:\RutaVerde.' }
 
 # 1. Python ------------------------------------------------------------------
@@ -71,6 +75,12 @@ if (Test-Path $paquetes) {
     & $PythonVenv -m pip install -r $requisitos --disable-pip-version-check
 }
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron instalar las dependencias (¿hay internet?).' }
+
+# Marca de instalación: DESINSTALAR.bat solo borra carpetas que la tienen (nunca el código fuente).
+if (-not (Test-Path (Join-Path $Raiz '.git'))) {
+    "Instalado el $(Get-Date -Format 'yyyy-MM-dd HH:mm') por instalador{B}instalar.ps1" |
+        Set-Content -Path (Join-Path $Raiz '.instalacion') -Encoding ASCII
+}
 
 # 3. Configuración ------------------------------------------------------------
 Escribir-Paso 'Configuración (.env)'
