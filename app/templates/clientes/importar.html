@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Importar clientes{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('clientes.listado') }}">Clientes</a></li><li class="breadcrumb-item active">Importar</li>{% endblock %}
+{% block content %}
+{% call encabezado('Importar clientes', 'Desde una hoja de Excel guardada como CSV', 'file-earmark-arrow-up') %}
+  <a href="{{ url_for('clientes.plantilla') }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Descargar plantilla</a>
+{% endcall %}
+{% if resultado %}
+<div class="card mb-3 border-{{ 'danger' if resultado.errores else 'success' }}"><div class="card-body">
+  {% if resultado.errores %}
+    <h2 class="h5 text-danger"><i class="bi bi-x-circle"></i> No se guardó nada: corrige {{ resultado.errores|length }} error(es)</h2>
+    <table class="table table-sm mb-0"><thead><tr><th style="width:6rem">Fila</th><th>Problema</th></tr></thead><tbody>
+    {% for fila, mensaje in resultado.errores|sort %}<tr><td>{{ fila }}</td><td>{{ mensaje }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}
+    <h2 class="h5 text-success"><i class="bi bi-check-circle"></i> {{ 'Importado' if guardado else 'Revisión correcta: no hay errores' }}</h2>
+    <p class="mb-0">{{ resultado.filas }} filas · {{ resultado.nuevos }} clientes nuevos · {{ resultado.existentes }} ya existían (se omiten).
+    {% if not guardado %}Nada se ha guardado todavía: sube el mismo archivo con <strong>Importar</strong>.{% endif %}</p>
+  {% endif %}
+</div></div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-5"><form method="post" enctype="multipart/form-data" class="card"><div class="card-body">
+    {{ csrf() }}
+    <div class="mb-3"><label class="form-label" for="archivo">Archivo CSV</label><input id="archivo" name="archivo" type="file" accept=".csv,text/csv" class="form-control" required></div>
+    <div class="d-flex gap-2">
+      <button name="accion" value="revisar" class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Revisar sin guardar</button>
+      <button name="accion" value="importar" class="btn btn-success flex-fill"><i class="bi bi-check-lg"></i> Importar</button>
+    </div>
+  </div></form></div>
+  <div class="col-lg-7"><div class="card"><div class="card-body small">
+    <p>Una fila por cliente. Solo <strong>nombre</strong> es obligatorio. Columnas: {% for c in columnas %}<code>{{ c }}</code>{{ ', ' if not loop.last }}{% endfor %}.</p>
+    <ul class="mb-0">
+      <li><em>tipo</em>: <code>particular</code> (predeterminado) o <code>empresa</code>.</li>
+      <li><em>documento</em>: DUI o NIT. Si ya existe un cliente con ese documento, la fila se omite. Sin documento, se omite si ya existe uno con el mismo nombre.</li>
+      <li><em>municipio</em>: como aparece en el sistema; agrega <em>departamento</em> si el nombre se repite.</li>
+    </ul>
+  </div></div></div>
+</div>
+{% endblock %}

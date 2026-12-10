@@ -1,9 +1,9 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
 from app.models import Cliente, Municipio, Servicio
 from app.modulos.clientes.forms import ClienteForm
-from app.modulos.comun import errores_formulario, obtener_o_404, paginar
+from app.modulos.comun import RevertirTransaccion, errores_formulario, obtener_o_404, paginar
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
@@ -117,3 +117,35 @@ def eliminar(id):
         return redirect(url_for('clientes.detalle', id=cliente.id))
     flash('Cliente eliminado.', 'success')
     return redirect(url_for('clientes.listado'))
+
+
+@bp.route('/importar', methods=['GET', 'POST'])
+@permiso_requerido('clientes.editar')
+def importar():
+    resultado, guardado = None, False
+    if request.method == 'POST':
+        archivo = request.files.get('archivo')
+        try:
+            if archivo is None or not archivo.filename:
+                raise ReglaNegocioError('Elige el archivo CSV.')
+            filas = svc_clientes.leer(archivo.read())
+            with unidad_de_trabajo():
+                resultado = svc_clientes.importar(filas)
+                resultado['filas'] = len(filas)
+                if request.form.get('accion') != 'importar' or resultado['errores']:
+                    raise RevertirTransaccion
+            guardado = True
+            flash('Importación terminada.', 'success')
+        except RevertirTransaccion:
+            pass
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+    return render_template('clientes/importar.html', resultado=resultado, guardado=guardado,
+                           columnas=svc_clientes.COLUMNAS_IMPORTACION)
+
+
+@bp.route('/importar/plantilla.csv')
+@permiso_requerido('clientes.editar')
+def plantilla():
+    return Response('\ufeff' + svc_clientes.plantilla_csv(), mimetype='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': 'attachment; filename=plantilla_clientes.csv'})

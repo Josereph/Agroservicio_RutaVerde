@@ -1,6 +1,7 @@
 # app/cli.py
 """Comandos de administración: ``flask --app run rv <comando>``."""
 import functools
+import shutil
 from pathlib import Path
 
 import click
@@ -13,6 +14,7 @@ from app.nucleo.contexto import ContextoOperacion, establecer_contexto
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.services import ReglaNegocioError, respaldos
 from app.services.inicializacion import inicializar_datos
+from app.version import VERSION
 
 CONTEXTO_CONSOLA = ContextoOperacion(origen='consola', usuario_nombre='consola')
 
@@ -88,6 +90,28 @@ def restaurar(ruta):
     except ReglaNegocioError as exc:
         raise click.ClickException(str(exc)) from exc
     click.echo(f'Restauración completada. Respaldo previo guardado en: {previo}')
+
+
+@grupo.command('diagnostico')
+def diagnostico():
+    """Estado de la instalación para soporte: versión, base de datos, respaldos y disco."""
+    esquema = respaldos.estado_esquema()
+    lineas = [('Versión', VERSION),
+              ('Base de datos', current_app.config['SQLALCHEMY_DATABASE_URI'].split('///')[-1]),
+              ('Esquema', f"{esquema['revision']} " +
+               ('(al día)' if esquema['al_dia'] else f"(PENDIENTE: {esquema['cabeza']})"))]
+    if esquema['integridad'] is not None:
+        lineas.append(('Integridad', esquema['integridad']))
+    copias = respaldos.listar()
+    lineas.append(('Último respaldo', f"{copias[0]['nombre']}" if copias else 'NINGUNO'))
+    carpeta = Path(current_app.instance_path)
+    libre = shutil.disk_usage(carpeta).free / 1024 ** 3
+    lineas.append(('Espacio libre', f'{libre:.1f} GB' + ('  (¡poco espacio!)' if libre < 2 else '')))
+    lineas.append(('Escucha en', f"{current_app.config['HOST']}:{current_app.config['PORT']}"))
+    for nombre, valor in lineas:
+        click.echo(f'{nombre:<16} {valor}')
+    if not esquema['al_dia']:
+        raise SystemExit(1)
 
 
 def registrar(app):

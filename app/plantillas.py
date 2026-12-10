@@ -8,6 +8,7 @@ from app.models import Alerta
 from app.permisos import PERMISOS
 from app.services import configuracion
 from app.utils.fechas import ahora
+from app.version import VERSION
 
 
 def _fecha(valor, con_hora=False):
@@ -56,4 +57,5 @@ def registrar(app):
             'ahora': ahora(),
             'empresa_nombre': configuracion.obtener('empresa_nombre'),
             'PERMISOS': PERMISOS,
+            'VERSION': VERSION,
         }

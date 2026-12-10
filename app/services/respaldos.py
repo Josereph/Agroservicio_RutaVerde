@@ -144,6 +144,15 @@ def _historial_migraciones():
     return guion.get_current_head(), {r.revision for r in guion.walk_revisions()}
 
 
+def estado_esquema() -> dict:
+    """Para el diagnóstico: revisión aplicada, revisión del código e integridad (solo SQLite)."""
+    cabeza, _ = _historial_migraciones()
+    revision = db.session.execute(text('SELECT version_num FROM alembic_version')).scalar()
+    integridad = (db.session.execute(text('PRAGMA integrity_check')).scalar()
+                  if db.engine.dialect.name == 'sqlite' else None)
+    return {'revision': revision, 'cabeza': cabeza, 'al_dia': revision == cabeza, 'integridad': integridad}
+
+
 def restaurar(ruta_zip: Path, usuario=None) -> Path:
     """Restaura un respaldo verificado. Devuelve la ruta del respaldo de seguridad previo.
 

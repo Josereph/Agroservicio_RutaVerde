@@ -11,9 +11,6 @@ nombre) forman un producto. La primera fila de cada producto define sus datos ge
 
 Todo o nada: quien llama confirma la transacción solo si no hubo errores.
 """
-import csv
-import io
-import unicodedata
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -22,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.models import Bodega, CategoriaProducto, Marca, Presentacion, Producto, UnidadMedida
 from app.nucleo.errores import ReglaNegocioError
 from app.services import existencias, productos
+from app.utils import hoja
 from app.utils.tipos import a_decimal
 
 MAX_FILAS = 5000
@@ -59,44 +57,12 @@ class ErrorFila(ReglaNegocioError):
 # ------------------------------------------------------------------ lectura
 
 def _clave(texto: str) -> str:
-    texto = unicodedata.normalize('NFKD', (texto or '').strip().lower())
-    texto = ''.join(c for c in texto if not unicodedata.combining(c))
-    texto = '_'.join(texto.replace('.', ' ').replace('/', ' ').replace('-', ' ').split())
-    return _SINONIMOS.get(texto, texto)
+    return hoja.clave(texto, _SINONIMOS)
 
 
 def leer(contenido: bytes) -> list[dict]:
     """Filas del CSV como dicts con las columnas normalizadas (``_fila`` = número de fila en Excel)."""
-    for codificacion in ('utf-8-sig', 'cp1252'):
-        try:
-            texto = contenido.decode(codificacion)
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        raise ReglaNegocioError('No se pudo leer el archivo: guárdalo como CSV.')
-    if not texto.strip():
-        raise ReglaNegocioError('El archivo está vacío.')
-    primera = texto.splitlines()[0]
-    delimitador = max(';,\t', key=primera.count)
-    lector = csv.reader(io.StringIO(texto), delimiter=delimitador)
-    encabezados = [_clave(c) for c in next(lector)]
-    faltan = [c for c in OBLIGATORIAS if c not in encabezados]
-    if faltan:
-        raise ReglaNegocioError(f'Faltan columnas obligatorias: {", ".join(faltan)}. Descarga la plantilla.')
-    filas = []
-    for numero, valores in enumerate(lector, start=2):
-        if not any(v.strip() for v in valores):
-            continue
-        fila = {c: (valores[i].strip() if i < len(valores) else '') for i, c in enumerate(encabezados)
-                if c in COLUMNAS}
-        fila['_fila'] = numero
-        filas.append(fila)
-        if len(filas) > MAX_FILAS:
-            raise ReglaNegocioError(f'El archivo tiene más de {MAX_FILAS} filas: divídelo en partes.')
-    if not filas:
-        raise ReglaNegocioError('El archivo no tiene filas de datos.')
-    return filas
+    return hoja.leer_csv(contenido, COLUMNAS, OBLIGATORIAS, _SINONIMOS, MAX_FILAS)
 
 
 # ------------------------------------------------------------------ conversión de valores
@@ -282,6 +248,4 @@ def _existencia_inicial(fila, producto, presentacion, con_movimientos, bodega, u
 
 
 def plantilla_csv() -> str:
-    salida = io.StringIO()
-    csv.writer(salida, delimiter=';').writerows(PLANTILLA)
-    return salida.getvalue()
+    return hoja.escribir_csv(PLANTILLA)

@@ -2,6 +2,9 @@
 
 ## Instalación en el agroservicio (un servidor en la red local)
 
+> Para instalar en un cliente use el **instalador** ([INSTALACION.md](INSTALACION.md)): hace todos estos pasos,
+> incluido el firewall y el inicio automático. Lo siguiente describe la instalación manual equivalente.
+
 1. Equipo servidor: Windows 10/11 con Python 3.12+ (verificado con 3.14), siempre encendido en horario laboral.
 2. Seguir los pasos de instalación del [README](../README.md).
 3. Permitir el acceso desde la red local:
@@ -33,6 +36,9 @@ Al arrancar se valida la configuración: con `DEBUG` en producción o una clave 
 mensaje claro; si escucha en la red sin HTTPS deja una advertencia en `instance/logs/`.
 
 ## Actualización a una nueva versión
+
+Con el instalador: `instalador\actualizar.ps1 -Instalacion C:\RutaVerde` ([INSTALACION.md](INSTALACION.md) §5).
+Manualmente, en una instalación desde git:
 
 ```powershell
 flask rv respaldo                  # 1. respaldo previo

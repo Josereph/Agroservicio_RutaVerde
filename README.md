@@ -3,10 +3,11 @@
 Sistema de gestión para agroservicios, desarrollado en Python + Flask. Funciona **sin conexión a internet**:
 se instala en un equipo de la red local y se usa desde el navegador.
 
-Estado actual (fases 0 y 1: recuperación y arquitectura empresarial): módulo logístico completo — servicios de entrega y retiro, clientes,
-ubicaciones, vehículos, conductores, mantenimiento, inventario de flota, incidencias, evidencias,
-cobros y gastos operativos, alertas, reportes, usuarios con roles y permisos, auditoría y respaldos.
-La hoja de ruta hacia el ERP completo está en [docs/ROADMAP.md](docs/ROADMAP.md) y el avance en
+Estado actual (versión 1.0.0): punto de venta con caja y turnos, catálogo con presentaciones y precios,
+inventario comercial con lotes y costo promedio, compras y proveedores, clientes, entregas a domicilio, panel y
+reportes de ventas; además el módulo logístico (servicios, vehículos, conductores, mantenimiento, incidencias,
+evidencias, cobros y gastos), usuarios con roles y permisos, auditoría, respaldos e instalador para Windows.
+La facturación electrónica (DTE) está pendiente. La hoja de ruta hacia el ERP completo está en [docs/ROADMAP.md](docs/ROADMAP.md) y el avance en
 [MASTER_PROGRESS.md](MASTER_PROGRESS.md).
 
 ## Requisitos
@@ -14,7 +15,12 @@ La hoja de ruta hacia el ERP completo está en [docs/ROADMAP.md](docs/ROADMAP.md
 - Windows 10/11 (o Linux), Python 3.12 o superior (verificado con 3.14).
 - 4 GB de RAM. No requiere internet ni servidor de base de datos (usa SQLite local).
 
-## Instalación (PowerShell)
+## Instalación en un agroservicio
+
+Con el paquete de instalación (`scripts/empaquetar.py`) y `instalador\instalar.ps1`: ver
+[docs/INSTALACION.md](docs/INSTALACION.md). El uso diario está en [docs/MANUAL.md](docs/MANUAL.md).
+
+## Instalación para desarrollo (PowerShell)
 
 ```powershell
 git clone https://github.com/Josereph/Agroservicio_RutaVerde.git
@@ -43,6 +49,8 @@ Para usarlo desde otros equipos de la red: `$env:RUTAVERDE_HOST = "0.0.0.0"` ant
 | `flask rv respaldo` | Copia de seguridad completa (base + archivos) |
 | `flask rv verificar-respaldo RUTA` | Comprueba la integridad de un respaldo |
 | `flask rv restaurar RUTA` | Restaura un respaldo (antes guarda el estado actual) |
+| `flask rv diagnostico` | Versión, esquema, integridad, último respaldo y espacio libre (sale con error si faltan migraciones) |
+| `python scripts/empaquetar.py [--con-paquetes]` | Genera el zip de instalación en `dist/` |
 | `python -m pytest` | Ejecuta las pruebas automatizadas |
 
 ## Documentación
@@ -64,6 +72,8 @@ Para usarlo desde otros equipos de la red: `$env:RUTAVERDE_HOST = "0.0.0.0"` ant
 | [docs/OFFLINE_DATA_MODEL.md](docs/OFFLINE_DATA_MODEL.md) | Identidad global, versión, bandeja de salida, idempotencia |
 | [docs/MODULES.md](docs/MODULES.md) | Los 28 dominios del ERP y el funcionamiento de cada módulo |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Entorno de desarrollo y **flujo de ramas Git** |
+| [docs/MANUAL.md](docs/MANUAL.md) | Manual de uso para cajeros, supervisores y administradores |
+| [docs/INSTALACION.md](docs/INSTALACION.md) | Instalador de Windows: paquete, instalación, red local, actualización, diagnóstico |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Instalación en el agroservicio, red local, PostgreSQL |
 | [docs/PILOTO.md](docs/PILOTO.md) | Puesta en marcha del piloto: cajas, usuarios, importación del catálogo, impresora térmica, día de trabajo |
 | [docs/SECURITY.md](docs/SECURITY.md) | Controles de seguridad y hallazgos |

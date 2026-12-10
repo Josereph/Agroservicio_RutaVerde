@@ -65,7 +65,7 @@ Elegir la PC que más tiempo pasa encendida; las otras dos solo usan el navegado
 ## 6. Respaldos
 
 - El sistema hace una copia diaria automática (la primera vez que alguien abre el panel cada día) y conserva
-  30 copias en `instance/respaldos`.
+  30 copias en `instance/backups`.
 - **Al cerrar el día**, copiar el respaldo más reciente a una memoria USB o a una carpeta en la nube. Una copia
   dentro de la misma PC no protege de un daño del disco.
 - Antes de cualquier actualización del sistema: `flask rv respaldo`.

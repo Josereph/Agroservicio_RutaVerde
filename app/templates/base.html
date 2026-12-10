@@ -66,6 +66,7 @@
           <ul class="dropdown-menu dropdown-menu-end">
             <li><span class="dropdown-item-text small text-muted">{{ current_user.username }} · {{ current_user.rol.nombre }}</span></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.cambiar_password') }}"><i class="bi bi-key"></i> Cambiar contraseña</a></li>
+            <li><span class="dropdown-item-text small text-muted">Versión {{ VERSION }}</span></li>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form method="post" action="{{ url_for('auth.logout') }}">

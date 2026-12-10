@@ -23,8 +23,11 @@ Estados: `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIE
 2. Rotar la contraseña de MySQL que quedó publicada en el historial (SECURITY.md → H-01).
 3. Confirmar el factor de la manzana (Decisiones pendientes, punto 6).
 4. Seguir los **hitos** de docs/ROADMAP.md (enfoque decidido el 2026-12-09: producto comercial, piloto en el agro
-   propio, venta primero, logística como complemento). H1–H4 y H6 terminados; H5 preparado. Siguiente: **poner en marcha el piloto** según [docs/PILOTO.md](docs/PILOTO.md)
-   y ajustar lo observado. En paralelo, gestionar las credenciales de Hacienda para H8.
+   propio, venta primero, logística como complemento). H1–H4, H6 y H9 terminados; H5 preparado; H7 (créditos) descartado: no hay ventas ni compras al
+   crédito. Siguiente: **poner en marcha el piloto** según [docs/PILOTO.md](docs/PILOTO.md), instalado con
+   [docs/INSTALACION.md](docs/INSTALACION.md), y ajustar lo observado. Probar el instalador en una PC limpia.
+   En paralelo, gestionar las credenciales de Hacienda para H8. Al final: revisiones de documentación del
+   responsable (recibidas el 2026-12-09).
 
 ---
 
@@ -41,6 +44,8 @@ Estados: `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIE
 | H6 | Entregas de ventas | **TESTED** | La entrega es un servicio de la logística enlazado a la venta: cliente y dirección (existentes o nuevos), punto de despacho de la sucursal, carga con peso calculado, lista de entregas, anulación coordinada; prueba de migración H1–H6 con datos reales; 8 pruebas |
 | H5 | Preparación del piloto | **TESTED** (código) · piloto real pendiente | Panel comercial, reporte de ventas por producto con margen (CSV), importación del catálogo, precios e inventario inicial desde CSV con revisión previa, pie del ticket configurable, guía docs/PILOTO.md; 10 pruebas |
 | H4 | Punto de venta y caja | **TESTED** | Ventas de contado con correlativo por caja, IVA incluido desglosado, pagos mixtos sin crédito, descuentos con permiso, venta sin duplicados (clave de idempotencia), anulación con turno abierto, turnos con arqueo por denominación, ticket 80 mm y hoja carta, rol Cajero; 15 pruebas. Pantalla del POS sin prueba en navegador |
+| H9 | Producción comercial (1.0.0) | **TESTED** · instalador **VERIFIED** en esta PC | Instalador de Windows (instalar, iniciar, detener, diagnóstico, actualizar, desinstalar) probado de punta a punta sobre el zip extraído; empaquetador con SHA-256 y modo sin internet; `flask rv diagnostico`; importación de clientes desde CSV; docs/MANUAL.md y docs/INSTALACION.md; 13 pruebas. Falta probar en una PC limpia |
+| H7 | Créditos | **DESCARTADO** | El negocio no vende ni compra al crédito (decisión 2026-12-09) |
 | 4–32 | Dominios comerciales, fiscales, agrícolas, integración, calidad | NOT STARTED | Bloques y orden en docs/ROADMAP.md |
 
 ---

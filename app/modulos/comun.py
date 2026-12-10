@@ -69,3 +69,7 @@ class SelectId(SelectField):
     @property
     def id_o_none(self):
         return self.data or None
+
+
+class RevertirTransaccion(Exception):
+    """Lanzada dentro de ``unidad_de_trabajo`` para revertirla a propósito (p. ej. revisar sin guardar)."""

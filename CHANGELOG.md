@@ -1,5 +1,34 @@
 # Changelog
 
+## [Sin publicar] — H9: producción comercial, versión 1.0.0 (rama `ERP_Desarrollo`)
+
+### Agregado
+- **Instalador para Windows** (`instalador/`, PowerShell 5.1):
+  - `instalar.ps1`: detecta o instala Python, crea el entorno, instala dependencias (también sin internet
+    desde `paquetes/`), crea `.env` y la base, abre el firewall solo en red privada, configura el arranque
+    automático, crea accesos al sistema y al punto de venta e inicia el servidor;
+  - `iniciar.ps1`, `detener.ps1`, `diagnostico.ps1`, `desinstalar.ps1` (no borra datos);
+  - `actualizar.ps1 -Instalacion`: detiene, respalda, reemplaza el programa, migra y reinicia, sin tocar
+    `instance\`, `.env` ni `.venv\`.
+- `scripts/empaquetar.py`: genera `dist/AgroservicioRutaVerde-<versión>[-sin-internet].zip` con su SHA-256,
+  sin datos, secretos, entornos ni pruebas.
+- `flask rv diagnostico`: versión, base, esquema (al día o pendiente; sale con error si faltan migraciones),
+  integridad, último respaldo, espacio libre y dirección de escucha.
+- Número de versión (`app/version.py`, 1.0.0) visible en el menú del usuario.
+- Servidor sin consola (`pythonw`): el registro va a `instance/logs/servidor.log`.
+- **Importación de clientes** desde CSV de Excel con revisión previa:
+  - encabezados flexibles («Razón social», «DUI/NIT», «Celular», «E-mail»…);
+  - municipio sin importar tildes;
+  - se omiten los clientes que ya existen;
+  - si hay un error no se guarda nada.
+- `docs/MANUAL.md` (uso por rol) y `docs/INSTALACION.md` (paquete, instalación, red, actualización,
+  problemas frecuentes).
+
+### Cambiado
+- La lectura de CSV es común a productos y clientes (`app/utils/hoja.py`).
+- Un cliente con ventas tiene historial: se desactiva en lugar de eliminarse.
+- `docs/PILOTO.md`: la carpeta de respaldos es `instance/backups`.
+
 ## [Sin publicar] — H6: entregas de ventas (rama `ERP_Desarrollo`)
 
 ### Agregado

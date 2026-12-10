@@ -4,6 +4,7 @@
 {% block breadcrumbs %}<li class="breadcrumb-item active">Clientes</li>{% endblock %}
 {% block content %}
 {% call encabezado('Clientes', 'Personas naturales y empresas atendidas', 'people') %}
+  {% if puede('clientes.editar') %}<a href="{{ url_for('clientes.importar') }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>{% endif %}
   {% if puede('clientes.editar') %}<a href="{{ url_for('clientes.nuevo') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo cliente</a>{% endif %}
 {% endcall %}
 <form class="rv-filtros row g-2 align-items-end" method="get">

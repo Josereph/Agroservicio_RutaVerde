@@ -1,0 +1,19 @@
+﻿AGROSERVICIO RUTA VERDE - INSTALACIÓN EN WINDOWS
+=================================================
+
+1. Descomprime el paquete en C:\RutaVerde (o la carpeta que prefieras, sin acentos).
+2. Clic derecho en el botón Inicio > «Terminal (administrador)» o «Windows PowerShell (administrador)».
+3. Escribe:
+       cd C:\RutaVerde
+       powershell -ExecutionPolicy Bypass -File instalador\instalar.ps1
+4. Al terminar se abre el navegador: registra la empresa y el usuario administrador.
+5. En las otras computadoras abre la dirección que muestra el instalador (http://IP-de-esta-PC:5000).
+
+Otros scripts (misma forma de ejecutarlos):
+  instalador\iniciar.ps1       Inicia o reinicia el servidor
+  instalador\detener.ps1       Detiene el servidor
+  instalador\diagnostico.ps1   Estado de la instalación (para soporte)
+  instalador\actualizar.ps1    Desde la carpeta de una versión nueva: -Instalacion C:\RutaVerde
+  instalador\desinstalar.ps1   Quita accesos, arranque y firewall (NO borra datos)
+
+Guía completa: docs\INSTALACION.md · Manual de uso: docs\MANUAL.md

@@ -6,7 +6,7 @@ from sqlalchemy import or_
 
 from app.extensions import db
 from app.models import Bodega, CategoriaProducto, Marca, Presentacion, Producto, UnidadMedida
-from app.modulos.comun import errores_formulario, obtener_o_404, paginar
+from app.modulos.comun import RevertirTransaccion, errores_formulario, obtener_o_404, paginar
 from app.modulos.productos.forms import NombreForm, NuevoProductoForm, PresentacionForm, ProductoForm
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
@@ -225,10 +225,6 @@ def catalogo(catalogo):
 
 # ------------------------------------------------------------------ importación desde CSV
 
-class _Revertir(Exception):
-    """Fuerza la reversión de la unidad de trabajo (revisión sin guardar o con errores)."""
-
-
 @bp.route('/importar', methods=['GET', 'POST'])
 @permiso_requerido('productos.editar')
 def importar():
@@ -247,10 +243,10 @@ def importar():
                                                  permitir_existencias=current_user.puede('existencias.ajustar'))
                 resultado['filas'] = len(filas)
                 if simular or resultado['errores']:
-                    raise _Revertir
+                    raise RevertirTransaccion
             guardado = True
             flash('Importación terminada.', 'success')
-        except _Revertir:
+        except RevertirTransaccion:
             pass
         except ReglaNegocioError as exc:
             flash(str(exc), 'danger')
