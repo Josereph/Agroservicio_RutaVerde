@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Conteos físicos{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('existencias.listado') }}">Existencias</a></li>
+<li class="breadcrumb-item active">Conteos físicos</li>{% endblock %}
+{% block content %}
+{% call encabezado('Conteos físicos', 'Contar la bodega, comparar con el sistema y ajustar las diferencias', 'clipboard-check') %}
+  <a href="{{ url_for('existencias.conteo_nuevo') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo conteo</a>
+{% endcall %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Número</th><th>Descripción</th><th>Bodega</th><th>Iniciado</th><th class="text-end">Contadas</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for c in pag.items %}
+    <tr><td><a href="{{ url_for('existencias.conteo', id=c.id) }}">{{ c.codigo }}</a></td><td>{{ c.descripcion }}</td>
+      <td>{{ c.bodega.nombre }}</td><td>{{ c.creado_en|fecha_hora }}{% if c.usuario %} <span class="small text-muted">· {{ c.usuario.nombre }}</span>{% endif %}</td>
+      <td class="text-end">{{ c.contadas }} / {{ c.lineas|length }}</td>
+      <td><span class="badge text-bg-{{ {'abierto': 'warning', 'aplicado': 'success', 'cancelado': 'secondary'}[c.estado] }}">{{ ConteoFisico.ESTADOS[c.estado] }}</span></td></tr>
+  {% else %}{{ vacio('Todavía no hay conteos físicos.', 6) }}{% endfor %}
+  </tbody></table></div></div>
+{{ paginacion(pag, 'existencias.conteos') }}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf, boton_post %}
+{% block title %}Conteo {{ conteo.codigo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('existencias.listado') }}">Existencias</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('existencias.conteos') }}">Conteos físicos</a></li>
+<li class="breadcrumb-item active">{{ conteo.codigo }}</li>{% endblock %}
+{% block content %}
+{% call encabezado('Conteo ' ~ conteo.codigo, conteo.descripcion ~ ' · ' ~ conteo.bodega.nombre ~ (' · ' ~ conteo.categoria.nombre if conteo.categoria else ''), 'clipboard-check') %}
+  <a href="{{ url_for('existencias.conteo_hoja', id=conteo.id, imprimir=1) }}" target="_blank" class="btn btn-outline-primary"><i class="bi bi-printer"></i> Hoja de conteo</a>
+{% endcall %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Estado</div>
+    <div class="fs-5 fw-semibold">{{ conteo.ESTADOS[conteo.estado] }}</div>
+    {% if conteo.cerrado_en %}<div class="small text-muted">{{ conteo.cerrado_en|fecha_hora }}{% if conteo.cerrado_por %} · {{ conteo.cerrado_por.nombre }}{% endif %}</div>{% endif %}</div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Líneas contadas</div><div class="fs-5 fw-semibold">{{ conteo.contadas }} / {{ conteo.lineas|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Con diferencia</div><div class="fs-5 fw-semibold {{ 'text-warning' if conteo.con_diferencia }}">{{ conteo.con_diferencia|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Valor de las diferencias (costo)</div><div class="fs-5 fw-semibold {{ 'text-danger' if valor < 0 else ('text-success' if valor > 0) }}">{{ valor|dinero }}</div></div></div></div>
+</div>
+{% if conteo.observaciones %}<div class="alert alert-secondary small">{{ conteo.observaciones }}</div>{% endif %}
+<form method="post" id="form-conteo">
+  {{ csrf() }}
+  <div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Producto</th><th>Lote</th><th class="text-end">Sistema al iniciar</th><th style="width:11rem">Contado</th><th class="text-end">Diferencia</th>{% if not conteo.abierto %}<th class="text-end">Ajustado</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for l in conteo.lineas %}{% set u = l.producto.unidad_base.codigo %}
+      <tr class="{{ 'table-warning' if l.diferencia }}">
+        <td><a href="{{ url_for('existencias.producto', id=l.producto_id) }}">{{ l.producto.nombre }}</a> <span class="small text-muted">{{ l.producto.sku }}</span></td>
+        <td>{% if l.lote %}{{ l.lote.numero }}{% if l.lote.vencimiento %} <span class="small text-muted">vence {{ l.lote.vencimiento|fecha }}</span>{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td class="text-end">{{ l.sistema|numero(3) }} {{ u }}</td>
+        <td>{% if conteo.abierto %}<div class="input-group input-group-sm"><input type="text" inputmode="decimal" name="contada_{{ l.id }}" value="{{ l.contada|numero(3) if l.contada is not none else '' }}" class="form-control text-end" aria-label="Contado de {{ l.producto.nombre }}"><span class="input-group-text">{{ u }}</span></div>
+            {% else %}{{ l.contada|numero(3) }} {{ u if l.contada is not none }}{% endif %}</td>
+        <td class="text-end {{ 'text-danger' if l.diferencia and l.diferencia < 0 else ('text-success' if l.diferencia) }}">{% if l.diferencia is not none %}{{ '+' if l.diferencia > 0 }}{{ l.diferencia|numero(3) }}{% else %}<span class="text-muted">sin contar</span>{% endif %}</td>
+        {% if not conteo.abierto %}<td class="text-end">{{ l.ajuste|numero(3) if l.ajuste is not none else '—' }}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody></table></div></div>
+  {% if conteo.abierto %}
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <button class="btn btn-outline-primary"><i class="bi bi-save"></i> Guardar lo contado</button>
+    <div class="form-check ms-md-3"><input class="form-check-input" type="checkbox" name="incluir_no_contadas" value="1" id="incluir">
+      <label class="form-check-label small" for="incluir">Lo que no se contó queda como está</label></div>
+    <button class="btn btn-success ms-md-auto" formaction="{{ url_for('existencias.conteo_aplicar', id=conteo.id) }}"
+      data-confirmar="¿Aplicar el conteo? Se ajustará el inventario por cada diferencia y no se puede deshacer."><i class="bi bi-check2-all"></i> Aplicar ajustes</button>
+  </div>
+  {% endif %}
+</form>
+{% if conteo.abierto %}
+<form method="post" action="{{ url_for('existencias.conteo_cancelar', id=conteo.id) }}" class="row g-2 mt-4" data-confirmar="¿Cancelar el conteo? El inventario no cambia.">
+  {{ csrf() }}
+  <div class="col-md-6"><input name="motivo" class="form-control form-control-sm" placeholder="Motivo para cancelar el conteo" required></div>
+  <div class="col-md-3"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Cancelar conteo</button></div>
+</form>
+{% endif %}
+{% endblock %}

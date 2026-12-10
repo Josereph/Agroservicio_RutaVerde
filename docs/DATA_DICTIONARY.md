@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `2f58a4439d90`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `b952e003fa73`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -27,6 +27,8 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`empresas`](#empresas) | empresas | global | sí | sí | 16 |
 | [`puntos_venta`](#puntos_venta) | empresas | sucursal | sí | sí | 12 |
 | [`sucursales`](#sucursales) | empresas | empresa | sí | sí | 14 |
+| [`conteo_lineas`](#conteo_lineas) | inventario | heredada | sí | no | 8 |
+| [`conteos_fisicos`](#conteos_fisicos) | inventario | sucursal | sí | sí | 14 |
 | [`existencias`](#existencias) | inventario | sucursal | no | no | 6 |
 | [`inventario_items`](#inventario_items) | inventario | empresa | sí | sí | 13 |
 | [`inventario_movimientos`](#inventario_movimientos) | inventario | sucursal | sí | no | 11 |
@@ -399,6 +401,66 @@ Caja o terminal de venta. Numera sus propios documentos.
 **Únicos compuestos**
 
 - `uq_sucursales_empresa_nombre`: (empresa_id, nombre)
+
+---
+
+## conteo_lineas
+
+**Modelo:** `ConteoLinea` · **Dominio:** inventario · **Alcance:** heredada (cabecera `conteos_fisicos`)  
+Un producto (y lote) del conteo, en unidad base.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `conteo_id` | INTEGER | NN · I · FK → `conteos_fisicos.id` |  |
+| `producto_id` | INTEGER | NN · FK → `productos.id` |  |
+| `lote_id` | INTEGER | FK → `lotes.id` |  |
+| `sistema` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `contada` | Decimal(3) → BIGINT ×10^3 |  |  |
+| `ajuste` | Decimal(3) → BIGINT ×10^3 |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_conteo_lineas_contada_no_negativa`: `contada IS NULL OR contada >= 0`
+- `ck_conteo_lineas_sistema_no_negativo`: `sistema >= 0`
+
+**Únicos compuestos**
+
+- `uq_conteo_lineas_conteo_producto_lote`: (conteo_id, producto_id, lote_id)
+
+**Índices compuestos**
+
+- `uq_conteo_lineas_sin_lote`: (conteo_id, producto_id)
+
+---
+
+## conteos_fisicos
+
+**Modelo:** `ConteoFisico` · **Dominio:** inventario · **Alcance:** sucursal  
+Conteo físico de una bodega (completa o de una categoría).
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `numero` | INTEGER | NN · U |  |
+| `bodega_id` | INTEGER | NN · I · FK → `bodegas.id` |  |
+| `categoria_id` | INTEGER | FK → `categorias_producto.id` |  |
+| `descripcion` | STRING(150) | NN |  |
+| `estado` | STRING(10) | NN · I | `'abierto'` |
+| `usuario_id` | INTEGER | FK → `usuarios.id` |  |
+| `cerrado_en` | DATETIME |  |  |
+| `cerrado_por_id` | INTEGER | FK → `usuarios.id` |  |
+| `observaciones` | TEXT |  |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_conteos_fisicos_estado_valido`: `estado IN ('abierto', 'aplicado', 'cancelado')`
+- `ck_conteos_fisicos_numero_positivo`: `numero > 0`
 
 ---
 

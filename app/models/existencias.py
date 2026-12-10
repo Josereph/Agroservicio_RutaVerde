@@ -106,7 +106,7 @@ class MovimientoInventario(IdentidadGlobal, db.Model):
     cantidad = db.Column(Cantidad(), nullable=False)
     existencia_resultante = db.Column(Cantidad(), nullable=False)    # saldo del producto en la bodega y lote
     costo_unitario = db.Column(PrecioUnitario(), nullable=False, default=Decimal('0'))   # por unidad base, sin IVA
-    documento_tipo = db.Column(db.String(20))                         # compra, venta, ajuste
+    documento_tipo = db.Column(db.String(20))                         # compra, venta, ajuste, conteo…
     documento_id = db.Column(db.Integer)
     motivo = db.Column(db.String(255), nullable=False)
     usuario_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'))
@@ -185,3 +185,80 @@ class CompraLinea(IdentidadGlobal, db.Model):
     @property
     def cantidad_base(self) -> Decimal:
         return self.cantidad * self.factor
+
+
+class ConteoFisico(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
+    """Conteo físico de una bodega (completa o de una categoría).
+
+    Al iniciarlo se guarda lo que el sistema tenía de cada producto y lote (``ConteoLinea.sistema``). Al aplicarlo,
+    cada diferencia (contado − sistema al iniciar) se suma a la existencia **actual**: lo vendido o comprado mientras
+    se contaba no se pierde.
+    """
+    __tablename__ = 'conteos_fisicos'
+
+    ESTADOS = {'abierto': 'En curso', 'aplicado': 'Aplicado', 'cancelado': 'Cancelado'}
+    __table_args__ = (
+        valores_permitidos('estado', ESTADOS),
+        db.CheckConstraint('numero > 0', name='numero_positivo'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    numero = db.Column(db.Integer, nullable=False, unique=True)
+    bodega_id = db.Column(db.Integer, db.ForeignKey('bodegas.id'), nullable=False, index=True)
+    categoria_id = db.Column(db.Integer, db.ForeignKey('categorias_producto.id'))     # nulo: toda la bodega
+    descripcion = db.Column(db.String(150), nullable=False)
+    estado = db.Column(db.String(10), nullable=False, default='abierto', index=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'))
+    cerrado_en = db.Column(db.DateTime)                                               # aplicado o cancelado
+    cerrado_por_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'))
+    observaciones = db.Column(db.Text)
+
+    bodega = db.relationship('Bodega')
+    categoria = db.relationship('CategoriaProducto')
+    usuario = db.relationship('Usuario', foreign_keys=[usuario_id])
+    cerrado_por = db.relationship('Usuario', foreign_keys=[cerrado_por_id])
+    lineas = db.relationship('ConteoLinea', back_populates='conteo', order_by='ConteoLinea.id')
+
+    @property
+    def codigo(self):
+        return f'CF-{self.numero:05d}'
+
+    @property
+    def abierto(self):
+        return self.estado == 'abierto'
+
+    @property
+    def contadas(self):
+        return sum(1 for l in self.lineas if l.contada is not None)
+
+    @property
+    def con_diferencia(self):
+        return [l for l in self.lineas if l.diferencia]
+
+
+class ConteoLinea(IdentidadGlobal, db.Model):
+    """Un producto (y lote) del conteo, en unidad base."""
+    __tablename__ = 'conteo_lineas'
+    __table_args__ = (
+        db.UniqueConstraint('conteo_id', 'producto_id', 'lote_id', name='uq_conteo_lineas_conteo_producto_lote'),
+        db.Index('uq_conteo_lineas_sin_lote', 'conteo_id', 'producto_id', unique=True,
+                 sqlite_where=db.text('lote_id IS NULL'), postgresql_where=db.text('lote_id IS NULL')),
+        db.CheckConstraint('sistema >= 0', name='sistema_no_negativo'),
+        db.CheckConstraint('contada IS NULL OR contada >= 0', name='contada_no_negativa'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    conteo_id = db.Column(db.Integer, db.ForeignKey('conteos_fisicos.id'), nullable=False, index=True)
+    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False)
+    lote_id = db.Column(db.Integer, db.ForeignKey('lotes.id'))
+    sistema = db.Column(Cantidad(), nullable=False)          # existencia al iniciar el conteo
+    contada = db.Column(Cantidad())                            # nulo: todavía sin contar
+    ajuste = db.Column(Cantidad())                             # diferencia aplicada al kardex
+
+    conteo = db.relationship('ConteoFisico', back_populates='lineas')
+    producto = db.relationship('Producto')
+    lote = db.relationship('Lote')
+
+    @property
+    def diferencia(self) -> Decimal | None:
+        return None if self.contada is None else self.contada - self.sistema

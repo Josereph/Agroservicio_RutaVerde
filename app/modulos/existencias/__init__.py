@@ -5,11 +5,14 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
-from app.models import Bodega, CategoriaProducto, Lote, MovimientoInventario, Presentacion, Producto
+from app.extensions import db
+from app.models import (Bodega, CategoriaProducto, ConteoFisico, Lote, MovimientoInventario, Presentacion,
+                        Producto)
 from app.modulos.comun import obtener_o_404, paginar
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
+from app.services import conteos as svc_conteos
 from app.services import empresa as svc_empresa
 from app.services import existencias as svc
 
@@ -98,3 +101,97 @@ def registrar(id, operacion):
 def vencimientos():
     dias = request.args.get('dias', 60, type=int)
     return render_template('existencias/vencimientos.html', filas=svc.por_vencer(dias), dias=dias, hoy=date.today())
+
+
+# ------------------------------------------------------------------ conteo físico
+
+def _contadas() -> dict[int, str]:
+    return {int(k.removeprefix('contada_')): v for k, v in request.form.items()
+            if k.startswith('contada_') and k.removeprefix('contada_').isdigit()}
+
+
+@bp.route('/conteos')
+@permiso_requerido('existencias.ajustar')
+def conteos():
+    pag = paginar(ConteoFisico.query.order_by(ConteoFisico.numero.desc()))
+    return render_template('existencias/conteos.html', pag=pag, ConteoFisico=ConteoFisico)
+
+
+@bp.route('/conteos/nuevo', methods=['GET', 'POST'])
+@permiso_requerido('existencias.ajustar')
+def conteo_nuevo():
+    bodegas = _bodegas()
+    categorias = CategoriaProducto.query.order_by(CategoriaProducto.nombre).all()
+    if request.method == 'POST':
+        bodega = db.session.get(Bodega, request.form.get('bodega_id', type=int) or 0)
+        categoria = db.session.get(CategoriaProducto, request.form.get('categoria_id', type=int) or 0)
+        try:
+            with unidad_de_trabajo():
+                conteo = svc_conteos.iniciar(bodega if bodega in bodegas else None, categoria,
+                                             request.form.get('descripcion', ''), current_user)
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+        else:
+            flash(f'Conteo {conteo.codigo} iniciado con {len(conteo.lineas)} línea(s). Imprime la hoja y cuenta.',
+                  'success')
+            return redirect(url_for('existencias.conteo', id=conteo.id))
+    return render_template('existencias/conteo_nuevo.html', bodegas=bodegas, categorias=categorias)
+
+
+@bp.route('/conteos/<int:id>', methods=['GET', 'POST'])
+@permiso_requerido('existencias.ajustar')
+def conteo(id):
+    c = obtener_o_404(ConteoFisico, id)
+    if request.method == 'POST':
+        try:
+            with unidad_de_trabajo():
+                svc_conteos.capturar(c, _contadas())
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+        else:
+            flash('Conteo guardado.', 'success')
+        return redirect(url_for('existencias.conteo', id=c.id))
+    return render_template('existencias/conteo.html', conteo=c, valor=svc_conteos.valor_diferencias(c))
+
+
+@bp.route('/conteos/<int:id>/aplicar', methods=['POST'])
+@permiso_requerido('existencias.ajustar')
+def conteo_aplicar(id):
+    """Guarda lo capturado y ajusta el inventario por las diferencias."""
+    c = obtener_o_404(ConteoFisico, id)
+    valores = _contadas()
+    try:
+        with unidad_de_trabajo():
+            svc_conteos.capturar(c, valores)
+            ajustadas = svc_conteos.aplicar(c, current_user, request.form.get('incluir_no_contadas') == '1')
+    except ReglaNegocioError as exc:
+        flash(str(exc), 'danger')
+        try:                                   # lo capturado no se pierde aunque no se haya podido aplicar
+            with unidad_de_trabajo():
+                svc_conteos.capturar(c, valores)
+        except ReglaNegocioError:
+            pass
+    else:
+        flash(f'Conteo aplicado: {len(ajustadas)} ajuste(s) de inventario.', 'success')
+    return redirect(url_for('existencias.conteo', id=c.id))
+
+
+@bp.route('/conteos/<int:id>/hoja')
+@permiso_requerido('existencias.ajustar')
+def conteo_hoja(id):
+    return render_template('existencias/conteo_hoja.html', conteo=obtener_o_404(ConteoFisico, id),
+                           empresa=svc_empresa.empresa_actual(), imprimir=request.args.get('imprimir') == '1')
+
+
+@bp.route('/conteos/<int:id>/cancelar', methods=['POST'])
+@permiso_requerido('existencias.ajustar')
+def conteo_cancelar(id):
+    c = obtener_o_404(ConteoFisico, id)
+    try:
+        with unidad_de_trabajo():
+            svc_conteos.cancelar(c, request.form.get('motivo', ''), current_user)
+    except ReglaNegocioError as exc:
+        flash(str(exc), 'danger')
+    else:
+        flash(f'Conteo {c.codigo} cancelado: el inventario no cambió.', 'success')
+    return redirect(url_for('existencias.conteo', id=c.id))

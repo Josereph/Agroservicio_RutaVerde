@@ -1,5 +1,18 @@
 # Changelog
 
+## [Sin publicar] — Conteo físico de inventario (rama `ERP_Desarrollo`)
+
+### Agregado
+- **Conteo físico** por bodega, completo o por categoría (Existencias → Conteos físicos):
+  - Al iniciar se guarda lo que el sistema tiene de cada producto y lote. Un solo conteo en curso por bodega.
+  - Hoja de conteo para imprimir, sin las cantidades del sistema.
+  - Captura que se puede guardar a medias, con la diferencia y su valor al costo.
+  - Al aplicar, cada diferencia se suma a la existencia actual (movimientos de ajuste con documento `conteo`):
+    lo vendido o comprado mientras se contaba no se pierde. Las líneas sin contar exigen confirmación y quedan
+    igual. Si un faltante ya no cabe en la existencia actual, no se aplica nada.
+  - Cancelación con motivo. Usa el permiso `existencias.ajustar`; migración `b952e003fa73`.
+- El botón que envía un formulario puede pedir su propia confirmación (`data-confirmar`).
+
 ## [Sin publicar] — Precios mayoristas, descuentos y precios especiales (rama `ERP_Desarrollo`)
 
 ### Agregado

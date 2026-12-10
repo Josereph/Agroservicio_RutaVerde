@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Nuevo conteo físico{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('existencias.listado') }}">Existencias</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('existencias.conteos') }}">Conteos físicos</a></li>
+<li class="breadcrumb-item active">Nuevo</li>{% endblock %}
+{% block content %}
+{{ encabezado('Nuevo conteo físico', 'El sistema guarda lo que tiene registrado en este momento y prepara la hoja de conteo', 'clipboard-check') }}
+<div class="card"><div class="card-body">
+<form method="post" class="row g-3">
+  {{ csrf() }}
+  <div class="col-md-4"><label class="form-label" for="bodega_id">Bodega</label>
+    <select id="bodega_id" name="bodega_id" class="form-select" required>{% for b in bodegas %}<option value="{{ b.id }}">{{ b.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label" for="categoria_id">Categoría</label>
+    <select id="categoria_id" name="categoria_id" class="form-select"><option value="">Todos los productos</option>
+    {% for c in categorias %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select>
+    <div class="form-text">Para contar por partes, haga un conteo por categoría.</div></div>
+  <div class="col-md-4"><label class="form-label" for="descripcion">Descripción</label>
+    <input id="descripcion" name="descripcion" class="form-control" maxlength="150" placeholder="Conteo de fin de mes"></div>
+  <div class="col-12"><div class="alert alert-info mb-0 small">
+    Se puede seguir vendiendo mientras se cuenta: al aplicar, el sistema suma la <strong>diferencia</strong> entre lo
+    contado y lo que había al iniciar, sin borrar lo vendido o comprado entretanto. Los productos con lote se cuentan
+    por lote; un lote que no está en el sistema se registra como compra o con un ajuste en el producto.</div></div>
+  <div class="col-12"><button class="btn btn-primary"><i class="bi bi-play-fill"></i> Iniciar conteo</button>
+    <a href="{{ url_for('existencias.conteos') }}" class="btn btn-outline-secondary">Cancelar</a></div>
+</form>
+</div></div>
+{% endblock %}

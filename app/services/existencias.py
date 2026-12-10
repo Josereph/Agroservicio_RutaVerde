@@ -242,7 +242,8 @@ def revertir_entrada(movimiento: MovimientoInventario, tipo: str, usuario, motiv
 # ------------------------------------------------------------------ ajustes
 
 def ajustar(producto: Producto, bodega: Bodega, cantidad_contada, motivo: str, usuario,
-            lote: Lote | None = None, costo_unitario=None) -> MovimientoInventario | None:
+            lote: Lote | None = None, costo_unitario=None,
+            documento: tuple[str, int | None] = ('ajuste', None)) -> MovimientoInventario | None:
     """Lleva la existencia de (producto, bodega, lote) a la cantidad contada físicamente."""
     if not (motivo or '').strip():
         raise ReglaNegocioError('Indica el motivo del ajuste.')
@@ -257,16 +258,21 @@ def ajustar(producto: Producto, bodega: Bodega, cantidad_contada, motivo: str, u
     diferencia = contada - actual
     if diferencia == 0:
         return None
-    if diferencia > 0:
-        movimiento = entrada(producto, bodega, diferencia, costo_unitario, 'ajuste_entrada', usuario, motivo, lote,
-                             ('ajuste', None))
-    else:
-        movimiento = _aplicar(producto, bodega, lote, diferencia, 'ajuste_salida', producto.costo_promedio, motivo,
-                              usuario, ('ajuste', None))
+    movimiento = ajustar_diferencia(producto, bodega, diferencia, motivo, usuario, lote, costo_unitario, documento)
     auditoria.registrar('ajustar', 'producto', producto.id,
                         f'Ajuste de {producto.nombre} en {bodega.nombre}: {actual:f} → {contada:f} '
                         f'{producto.unidad_base.codigo}. {motivo}')
     return movimiento
+
+
+def ajustar_diferencia(producto: Producto, bodega: Bodega, diferencia: Decimal, motivo: str, usuario,
+                       lote: Lote | None = None, costo_unitario=None,
+                       documento: tuple[str, int | None] = ('ajuste', None)) -> MovimientoInventario:
+    """Suma (o resta) ``diferencia`` a la existencia: entrada al costo indicado o salida al costo promedio."""
+    if diferencia > 0:
+        return entrada(producto, bodega, diferencia, costo_unitario, 'ajuste_entrada', usuario, motivo, lote, documento)
+    return _aplicar(producto, bodega, lote, diferencia, 'ajuste_salida', producto.costo_promedio, motivo, usuario,
+                    documento)
 
 
 def inventario_inicial(producto: Producto, bodega: Bodega, cantidad, costo_unitario, usuario,

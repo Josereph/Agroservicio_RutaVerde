@@ -4,6 +4,7 @@
 {% block breadcrumbs %}<li class="breadcrumb-item active">Existencias</li>{% endblock %}
 {% block content %}
 {% call encabezado('Existencias', 'Inventario de mercadería por producto (en su unidad de control)', 'boxes') %}
+  {% if current_user.puede('existencias.ajustar') %}<a href="{{ url_for('existencias.conteos') }}" class="btn btn-outline-primary"><i class="bi bi-clipboard-check"></i> Conteos físicos</a>{% endif %}
   <a href="{{ url_for('existencias.vencimientos') }}" class="btn btn-outline-warning"><i class="bi bi-calendar-x"></i> Vencimientos{% if por_vencer %} <span class="badge text-bg-warning">{{ por_vencer }}</span>{% endif %}</a>
 {% endcall %}
 <div class="row g-3 mb-3">

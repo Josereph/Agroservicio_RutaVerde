@@ -129,6 +129,7 @@ SERVICIOS = {
     'empresa': 'empresas',
     'productos': 'productos',
     'existencias': 'inventario',
+    'conteos': 'inventario',
     'proveedores': 'proveedores',
     'compras': 'compras',
     'caja': 'tesoreria',
@@ -228,6 +229,8 @@ TABLAS = {
     'lotes': Tabla('inventario', 'empresa', True, True),
     'existencias': Tabla('inventario', 'sucursal', False, False),   # saldo derivado del kardex: se recalcula
     'movimientos_inventario': Tabla('inventario', 'sucursal', True, False),
+    'conteos_fisicos': Tabla('inventario', 'sucursal', True, True),
+    'conteo_lineas': Tabla('inventario', 'heredada', True, False, 'conteos_fisicos'),
     'compras': Tabla('compras', 'sucursal', True, True),
     'compra_lineas': Tabla('compras', 'heredada', True, False, 'compras'),
     # punto de venta y caja (H4)

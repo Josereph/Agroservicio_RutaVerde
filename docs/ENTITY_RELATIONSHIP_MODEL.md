@@ -450,6 +450,39 @@ erDiagram
     }
 ```
 
+### 1.11 Conteo físico de inventario
+
+Al iniciar un conteo se guarda lo que el sistema tenía de cada producto y lote de la bodega (`sistema`). Al
+aplicarlo, cada diferencia (contado − sistema) se suma a la existencia actual con un movimiento
+`ajuste_entrada` o `ajuste_salida` cuyo documento es `('conteo', id)`. Solo puede haber un conteo en curso por
+bodega.
+
+```mermaid
+erDiagram
+    bodegas ||--o{ conteos_fisicos : "bodega_id"
+    categorias_producto |o--o{ conteos_fisicos : "categoria_id"
+    usuarios |o--o{ conteos_fisicos : "usuario_id"
+    usuarios |o--o{ conteos_fisicos : "cerrado_por_id"
+    conteos_fisicos ||--o{ conteo_lineas : "conteo_id"
+    productos ||--o{ conteo_lineas : "producto_id"
+    lotes |o--o{ conteo_lineas : "lote_id"
+
+    conteos_fisicos {
+        int id PK
+        string uuid UK
+        int version
+        int numero UK "CF-00001"
+        string estado "abierto | aplicado | cancelado"
+        string descripcion
+    }
+    conteo_lineas {
+        int id PK
+        decimal sistema "existencia al iniciar"
+        decimal contada "nulo: sin contar"
+        decimal ajuste "diferencia aplicada"
+    }
+```
+
 <!-- implementado:fin -->
 
 ## 2. Cardinalidades clave (implementado)

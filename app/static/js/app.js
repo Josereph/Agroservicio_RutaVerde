@@ -2,10 +2,11 @@
 (function () {
   'use strict';
 
-  // Confirmación de operaciones críticas: <form data-confirmar="¿Seguro?">
+  // Confirmación de operaciones críticas: <form data-confirmar="¿Seguro?"> o en el botón que envía.
   document.addEventListener('submit', function (evento) {
     var form = evento.target;
-    var mensaje = form.getAttribute('data-confirmar');
+    var boton = evento.submitter;
+    var mensaje = (boton && boton.getAttribute('data-confirmar')) || form.getAttribute('data-confirmar');
     if (mensaje && !window.confirm(mensaje)) {
       evento.preventDefault();
       return;

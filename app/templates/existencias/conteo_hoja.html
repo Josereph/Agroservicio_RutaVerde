@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>Hoja de conteo {{ conteo.codigo }}</title>
+<style>
+  @page { size: letter; margin: 12mm; }
+  body { font: 12px/1.35 Arial, Helvetica, sans-serif; color: #000; max-width: 195mm; margin: 0 auto; }
+  table { width: 100%; border-collapse: collapse; }
+  .lineas th, .lineas td { border: 1px solid #777; padding: 5px 6px; }
+  .lineas th { background: #eee; text-align: left; }
+  .lineas tr { page-break-inside: avoid; }
+  .casilla { width: 32mm; }
+  .acciones { margin: 8px 0; } @media print { .acciones { display: none; } }
+</style></head>
+<body>
+<div class="acciones"><button onclick="window.print()">Imprimir</button> <button onclick="window.close()">Cerrar</button></div>
+<table><tr><td><strong style="font-size:16px">{{ empresa.nombre_comercial }}</strong><br>
+  Hoja de conteo físico <strong>{{ conteo.codigo }}</strong> · {{ conteo.descripcion }}</td>
+  <td style="text-align:right">Bodega: <strong>{{ conteo.bodega.nombre }}</strong>{% if conteo.categoria %}<br>Categoría: {{ conteo.categoria.nombre }}{% endif %}<br>
+  Iniciado: {{ conteo.creado_en|fecha_hora }}</td></tr></table>
+<p>Cuente lo que hay físicamente y escríbalo en la unidad indicada. No se muestra lo que dice el sistema para no influir
+en el conteo.</p>
+<table class="lineas">
+  <thead><tr><th>#</th><th>Código</th><th>Producto</th><th>Lote / vence</th><th>Unidad</th><th class="casilla">Contado</th><th>Notas</th></tr></thead>
+  <tbody>
+  {% for l in conteo.lineas %}
+    <tr><td>{{ loop.index }}</td><td>{{ l.producto.sku }}</td><td>{{ l.producto.nombre }}</td>
+      <td>{% if l.lote %}{{ l.lote.numero }}{% if l.lote.vencimiento %} · {{ l.lote.vencimiento|fecha }}{% endif %}{% endif %}</td>
+      <td>{{ l.producto.unidad_base.nombre }}</td><td></td><td></td></tr>
+  {% endfor %}
+  </tbody></table>
+<br><table><tr><td>Contó: ______________________________</td><td>Revisó: ______________________________</td><td>Fecha: ____________</td></tr></table>
+{% if imprimir %}<script>window.addEventListener('load', function () { window.print(); });</script>{% endif %}
+</body></html>

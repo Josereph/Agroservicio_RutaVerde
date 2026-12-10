@@ -177,6 +177,18 @@ Sobre el mayorista y el normal se aplica el **descuento general del cliente** (p
 - **Ajuste por conteo** (supervisor): cuando el conteo físico no coincide, escriba la cantidad real y el
   motivo. Queda registrado quién lo hizo y cuándo.
 
+**Conteo físico** (Existencias → Conteos físicos)
+1. **Nuevo conteo**: elija la bodega y, si quiere contar por partes, una categoría. El sistema guarda lo que tiene
+   registrado en ese momento. Solo puede haber un conteo en curso por bodega.
+2. Imprima la **hoja de conteo**. No muestra lo que dice el sistema, para no influir en quien cuenta.
+3. Escriba lo contado y pulse **Guardar lo contado**; puede seguir otro día. La pantalla muestra la diferencia de
+   cada línea y su valor al costo.
+4. Pulse **Aplicar ajustes**. Si faltan líneas por contar, marque «Lo que no se contó queda como está».
+
+Se puede seguir vendiendo mientras se cuenta: al aplicar, el sistema suma la **diferencia** entre lo contado y lo
+que había al iniciar, sin borrar lo vendido o comprado entretanto. Un conteo que no se va a usar se cancela con
+motivo y el inventario no cambia.
+
 **Compras** (supervisor)
 - **Proveedores**: datos de cada proveedor y sus compras.
 - **Nueva compra**:
