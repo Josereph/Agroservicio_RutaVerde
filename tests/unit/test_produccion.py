@@ -193,3 +193,10 @@ def test_desinstalar_nunca_borra_la_carpeta_del_codigo_fuente():
     assert ps.index("Join-Path $Raiz '.git'") < ps.index('Detener-Servidor')
     assert 'Test-Path $Marca' in ps
     assert "'.instalacion'" in (raiz / 'instalador' / 'instalar.ps1').read_text(encoding='utf-8-sig')
+
+
+def test_sidebar_conserva_su_fondo_en_pantallas_grandes():
+    """Bootstrap 5.3 vuelve transparente .offcanvas-lg en escritorio: el menú quedaba ilegible."""
+    css = (Path(__file__).resolve().parents[2] / 'app' / 'static' / 'css' / 'app.css').read_text(encoding='utf-8')
+    escritorio = css.split('@media (min-width: 992px)')[1].split('@media')[0]
+    assert '.rv-sidebar.offcanvas-lg { background-color: var(--rv-verde-oscuro) !important; }' in escritorio

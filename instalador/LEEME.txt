@@ -13,6 +13,7 @@ DESINSTALAR
    Doble clic en DESINSTALAR.bat y elige:
      1. Conservar los datos (recomendado): para volver a usarlo basta con INSTALAR.bat.
      2. Borrar todo: pide escribir BORRAR, deja un respaldo final en el escritorio y elimina la carpeta.
+        (DESACTIVADO durante las pruebas técnicas: solo se quita la instalación.)
 
 Otros scripts (powershell -ExecutionPolicy Bypass -File instalador\<script>):
   instalador\iniciar.ps1       Inicia o reinicia el servidor

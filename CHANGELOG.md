@@ -7,6 +7,8 @@
   - `INSTALAR.bat` pide permiso de administrador e instala todo. Sin permiso, instala igual pero sin firewall.
   - `DESINSTALAR.bat` pregunta si conservar los datos (recomendado) o borrar todo. Borrar todo exige escribir
     `BORRAR`, deja un respaldo final en el escritorio y elimina la carpeta. Si el respaldo falla, no borra nada.
+- Durante las pruebas técnicas «Borrar todo» está desactivado (`$PermitirBorrarTodo = $false`): `DESINSTALAR.bat`
+  solo quita la instalación y conserva el programa y los datos.
 - **Instalador para Windows** (`instalador/`, PowerShell 5.1):
   - `instalar.ps1`: detecta o instala Python, crea el entorno, instala dependencias (también sin internet
     desde `paquetes/`), crea `.env` y la base, abre el firewall solo en red privada, configura el arranque
@@ -27,6 +29,11 @@
   - si hay un error no se guarda nada.
 - `docs/MANUAL.md` (uso por rol) y `docs/INSTALACION.md` (paquete, instalación, red, actualización,
   problemas frecuentes).
+
+### Corregido
+- Menú lateral ilegible en pantallas grandes: Bootstrap 5.3 vuelve transparente `.offcanvas-lg` y el texto
+  claro quedaba sobre el fondo de la página (contraste 1.2:1). Ahora tiene fondo verde propio y títulos y enlace
+  activo con más contraste (≥ 5.3:1).
 
 ### Cambiado
 - La lectura de CSV es común a productos y clientes (`app/utils/hoja.py`).

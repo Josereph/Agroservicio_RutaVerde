@@ -123,7 +123,13 @@ ese respaldo ([DEPLOYMENT.md](DEPLOYMENT.md) §Respaldo y restauración).
 ## 6. Desinstalar
 
 Doble clic en **`DESINSTALAR.bat`**. Acepte el permiso de administrador para que también se quite la regla del
-firewall. Hay dos opciones:
+firewall.
+
+> **Durante las pruebas técnicas solo está disponible la opción 1.** «Borrar todo» está desactivado con
+> `$PermitirBorrarTodo = $false` en `instalador/desinstalar.ps1`; se reactivará para producción.
+> `DESINSTALAR.bat` nunca actúa en la carpeta del código fuente (con `.git`).
+
+Opciones:
 
 1. **Conservar los datos (recomendado).**
    - Detiene el servidor.

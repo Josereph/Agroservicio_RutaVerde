@@ -18,6 +18,9 @@ param([switch] $Preguntar, [switch] $BorrarDatos)
 . "$PSScriptRoot\comun.ps1"
 $Instance = Join-Path $Raiz 'instance'
 $Marca = Join-Path $Raiz '.instalacion'
+# «Borrar todo» (método kamikaze: borra datos y carpeta) está DESACTIVADO durante las pruebas técnicas.
+# Para producción: cambiar a $true (solo un administrador del equipo puede ejecutar DESINSTALAR.bat).
+$PermitirBorrarTodo = $false
 
 # Protección: la carpeta del código fuente (con .git) nunca se desinstala ni se borra.
 if (Test-Path (Join-Path $Raiz '.git')) {
@@ -26,7 +29,23 @@ if (Test-Path (Join-Path $Raiz '.git')) {
     exit 1
 }
 
-if ($Preguntar) {
+if ($BorrarDatos -and -not $PermitirBorrarTodo) {
+    Write-Host 'Borrar todo está desactivado durante las pruebas técnicas: no se cambió nada.' -ForegroundColor Yellow
+    exit 1
+}
+
+if ($Preguntar -and -not $PermitirBorrarTodo) {
+    Write-Host "Desinstalar $Nombre de $Raiz" -ForegroundColor Cyan
+    Write-Host ''
+    Write-Host '  Se quitan el arranque automático, los accesos, la regla del Firewall y el entorno de Python.'
+    Write-Host '  Los datos y los archivos del sistema se CONSERVAN: para volver a usarlo basta con INSTALAR.bat.'
+    Write-Host '  (La opción de borrar todo está desactivada durante las pruebas técnicas.)'
+    Write-Host ''
+    if ((Read-Host 'Escribe S para desinstalar, cualquier otra tecla cancela') -notin @('S', 's')) {
+        Write-Host 'Cancelado: no se cambió nada.'
+        exit 0
+    }
+} elseif ($Preguntar) {
     Write-Host "Desinstalar $Nombre de $Raiz" -ForegroundColor Cyan
     Write-Host ''
     Write-Host '  1. Desinstalar y CONSERVAR los datos (recomendado).'
