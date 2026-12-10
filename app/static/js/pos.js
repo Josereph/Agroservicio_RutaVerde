@@ -1,5 +1,7 @@
 // Punto de venta: carrito, cobro y envío de la venta (JSON) con clave de idempotencia.
 // Los importes se calculan en centavos enteros con el mismo redondeo que el servidor (mitad hacia arriba).
+// El precio de cada línea (normal, mayorista o especial, con el descuento del cliente) lo cotiza el
+// servidor; mientras una línea no tenga su cotización al día, «Cobrar» queda deshabilitado.
 (function () {
   'use strict';
   var raiz = document.getElementById('pos');
@@ -8,8 +10,10 @@
   var buscar = $('pos-buscar'), resultados = $('pos-resultados'), cuerpo = document.querySelector('#pos-lineas tbody');
   var puedeDescontar = raiz.dataset.descontar === '1';
   var csrf = document.querySelector('meta[name="csrf-token"]').content;
-  var ALMACEN = 'rv-pos-carrito';
+  var ALMACEN = 'rv-pos-carrito', ALMACEN_CLIENTE = 'rv-pos-cliente';
   var lineas = [], clave = nuevaClave(), enviando = false, temporizador = null;
+  var cliente = null, versionCotizacion = 0, cotizando = false, temporizadorCotizar = null, temporizadorClientes = null;
+  var TARIFAS = {mayoreo: 'Mayoreo', especial: 'Especial'};
 
   function nuevaClave() {
     var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
@@ -22,11 +26,19 @@
   }
   function milesimas(v) { var n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) || n < 0 ? 0 : Math.round(n * 1000); }
   function dinero(c) { return '$' + (c / 100).toFixed(2); }
+  function cotizada(l) { return !!(l.q && l.q.cantidad === String(l.cantidad)); }
+  function precioLinea(l) { return cotizada(l) ? l.q.precio : l.p.precio; }
+  function descuentoCliente(l) { return cotizada(l) ? centavos(l.q.descuento_cliente) : 0; }
   function totalLinea(l) {
-    var bruto = Math.floor((milesimas(l.cantidad) * centavos(l.p.precio) + 500) / 1000);
-    return Math.max(bruto - centavos(l.descuento), 0);
+    var bruto = Math.floor((milesimas(l.cantidad) * centavos(precioLinea(l)) + 500) / 1000);
+    return Math.max(bruto - descuentoCliente(l) - centavos(l.descuento), 0);
   }
-  function guardar() { try { localStorage.setItem(ALMACEN, JSON.stringify(lineas)); } catch (e) { /* sin almacenamiento */ } }
+  function guardar() {
+    try {
+      localStorage.setItem(ALMACEN, JSON.stringify(lineas));
+      localStorage.setItem(ALMACEN_CLIENTE, JSON.stringify(cliente));
+    } catch (e) { /* sin almacenamiento */ }
+  }
   function mensaje(html, tipo) {
     $('pos-mensaje').innerHTML = html ? '<div class="alert alert-' + tipo + ' py-2">' + html + '</div>' : '';
   }
@@ -56,13 +68,82 @@
       $('pos-cambio-etiqueta').textContent = 'Cambio'; $('pos-cambio').textContent = dinero(otros > t.total ? 0 : -falta);
       $('pos-cambio').className = 'fs-3 fw-bold text-success';
     }
-    $('pos-cobrar').disabled = !lineas.length || falta > 0 || otros > t.total || enviando;
+    var pendiente = cotizando || lineas.some(function (l) { return !cotizada(l); });
+    $('pos-cobrar').disabled = !lineas.length || falta > 0 || otros > t.total || enviando || pendiente;
     $('pos-vacio').style.display = lineas.length ? 'none' : '';
     lineas.forEach(function (l, i) {
-      var celda = cuerpo.querySelector('tr[data-i="' + i + '"] .total');
-      if (celda) { celda.textContent = dinero(totalLinea(l)); }
+      var fila = cuerpo.querySelector('tr[data-i="' + i + '"]');
+      if (!fila) { return; }
+      fila.querySelector('.total').textContent = dinero(totalLinea(l));
+      var tarifa = cotizada(l) && TARIFAS[l.q.tarifa] ? ' <span class="badge text-bg-info">' + TARIFAS[l.q.tarifa] + '</span>' : '';
+      var dc = descuentoCliente(l);
+      fila.querySelector('.precio').innerHTML = dinero(centavos(precioLinea(l))) + tarifa +
+        (dc ? '<div class="small text-success">−' + dinero(dc) + ' cliente</div>' : '');
     });
     guardar();
+  }
+
+  function cotizar() {
+    clearTimeout(temporizadorCotizar);
+    var version = ++versionCotizacion;
+    if (!lineas.length) { cotizando = false; recalcular(); return; }
+    var enviadas = lineas.map(function (l) { return String(l.cantidad); });
+    cotizando = true; recalcular();
+    fetch(raiz.dataset.cotizar, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf, 'Accept': 'application/json'},
+                                 body: JSON.stringify({cliente_id: cliente ? cliente.id : null,
+                                                       lineas: lineas.map(function (l, i) { return {presentacion_id: l.p.id, cantidad: enviadas[i]}; })})})
+      .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+      .then(function (d) {
+        if (version !== versionCotizacion) { return; }          // llegó tarde: hay una cotización más nueva
+        lineas.forEach(function (l, i) {
+          var q = d.lineas[i];
+          l.q = q ? {precio: q.precio, tarifa: q.tarifa, descuento_cliente: q.descuento_cliente, cantidad: enviadas[i]} : null;
+        });
+        cotizando = false; recalcular();
+      })
+      .catch(function () {
+        if (version !== versionCotizacion) { return; }
+        cotizando = false; recalcular();
+        mensaje('No se pudieron calcular los precios. Revisa la conexión y vuelve a cambiar la cantidad.', 'warning');
+      });
+  }
+  function cotizarPronto() { clearTimeout(temporizadorCotizar); temporizadorCotizar = setTimeout(cotizar, 250); }
+
+  function mostrarCliente() {
+    var elegido = $('pos-cliente-elegido');
+    if (cliente) {
+      var extra = (cliente.mayorista ? ' <span class="badge text-bg-primary">Mayorista</span>' : '') +
+        (parseFloat(cliente.descuento) > 0 ? ' <span class="badge text-bg-success">−' + texto(cliente.descuento) + ' %</span>' : '');
+      $('pos-cliente-texto').innerHTML = '<i class="bi bi-person-check"></i> <strong>' + texto(cliente.nombre) + '</strong>' +
+        (cliente.documento ? ' <span class="small">' + texto(cliente.documento) + '</span>' : '') + extra;
+      elegido.style.display = 'flex'; $('pos-cliente-libre').style.display = 'none';
+    } else {
+      elegido.style.display = 'none'; $('pos-cliente-libre').style.display = '';
+    }
+  }
+  function elegirCliente(c) {
+    cliente = c; $('pos-clientes').innerHTML = ''; $('pos-cliente-buscar').value = '';
+    mostrarCliente(); cotizar();
+  }
+  function buscarClientes() {
+    var q = $('pos-cliente-buscar').value.trim(), lista = $('pos-clientes');
+    if (q.length < 2) { lista.innerHTML = ''; return; }
+    fetch(raiz.dataset.clientes + '?q=' + encodeURIComponent(q), {headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.json(); })
+      .then(function (datos) {
+        if (q !== $('pos-cliente-buscar').value.trim()) { return; }
+        lista.innerHTML = datos.length ? '' : '<div class="list-group-item small text-muted">Ningún cliente coincide.</div>';
+        datos.forEach(function (c) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'list-group-item list-group-item-action small';
+          b.innerHTML = '<strong>' + texto(c.nombre) + '</strong>' + (c.documento ? ' · ' + texto(c.documento) : '') +
+            (c.mayorista ? ' <span class="badge text-bg-primary">Mayorista</span>' : '') +
+            (parseFloat(c.descuento) > 0 ? ' <span class="badge text-bg-success">−' + texto(c.descuento) + ' %</span>' : '');
+          b.addEventListener('click', function () { elegirCliente(c); });
+          lista.appendChild(b);
+        });
+      })
+      .catch(function () { lista.innerHTML = ''; });
   }
 
   function pintar() {
@@ -74,7 +155,7 @@
         ' <span class="badge text-bg-warning" title="Existencia en esta bodega">hay ' + texto(l.p.existencia) + '</span>' : '';
       fila.innerHTML = '<td>' + texto(l.p.descripcion) + aviso + '<div class="small text-muted">' + texto(l.p.sku) +
         (l.p.impuesto === 'exento' ? ' · exento' : '') + '</div></td>' +
-        '<td class="text-end">' + dinero(centavos(l.p.precio)) + '</td>' +
+        '<td class="text-end precio"></td>' +
         '<td><input class="form-control form-control-sm cantidad" inputmode="decimal" value="' + texto(l.cantidad) + '" aria-label="Cantidad"></td>' +
         (puedeDescontar ? '<td><input class="form-control form-control-sm descuento" inputmode="decimal" value="' + texto(l.descuento || '') + '" placeholder="0.00" aria-label="Descuento"></td>' : '') +
         '<td class="text-end total fw-bold"></td>' +
@@ -87,7 +168,7 @@
   function agregar(p) {
     var existente = lineas.filter(function (l) { return l.p.id === p.id; })[0];
     if (existente) { existente.cantidad = String(milesimas(existente.cantidad) / 1000 + 1); } else { lineas.push({p: p, cantidad: '1', descuento: ''}); }
-    pintar();
+    pintar(); cotizar();
     resultados.innerHTML = ''; buscar.value = ''; buscar.focus();
   }
 
@@ -115,9 +196,9 @@
   }
 
   function limpiar() {
-    lineas = []; ['pago-efectivo', 'pago-tarjeta', 'ref-tarjeta', 'pago-transferencia', 'ref-transferencia', 'pos-cliente', 'pos-documento']
+    lineas = []; cliente = null; mostrarCliente(); ['pago-efectivo', 'pago-tarjeta', 'ref-tarjeta', 'pago-transferencia', 'ref-transferencia', 'pos-cliente', 'pos-documento']
       .forEach(function (id) { $(id).value = ''; });
-    pintar(); buscar.focus();
+    pintar(); cotizar(); buscar.focus();
   }
 
   function imprimir(url) {
@@ -134,7 +215,7 @@
     var p = pagos();
     var datos = {
       clave: clave,
-      cliente: {cliente_nombre: $('pos-cliente').value, cliente_documento: $('pos-documento').value},
+      cliente: cliente ? {cliente_id: cliente.id} : {cliente_nombre: $('pos-cliente').value, cliente_documento: $('pos-documento').value},
       lineas: lineas.map(function (l) { return {presentacion_id: l.p.id, cantidad: l.cantidad, descuento: l.descuento || '0'}; }),
       pagos: [{forma: 'efectivo', monto: (p.efectivo / 100).toFixed(2)},
               {forma: 'tarjeta', monto: (p.tarjeta / 100).toFixed(2), referencia: $('ref-tarjeta').value},
@@ -171,14 +252,17 @@
   });
   cuerpo.addEventListener('input', function (e) {
     var i = e.target.closest('tr').dataset.i;
-    if (e.target.classList.contains('cantidad')) { lineas[i].cantidad = e.target.value; }
+    if (e.target.classList.contains('cantidad')) { lineas[i].cantidad = e.target.value; cotizarPronto(); }
     if (e.target.classList.contains('descuento')) { lineas[i].descuento = e.target.value; }
     recalcular();
   });
   cuerpo.addEventListener('click', function (e) {
     var b = e.target.closest('.quitar');
-    if (b) { lineas.splice(Number(b.closest('tr').dataset.i), 1); pintar(); }
+    if (b) { lineas.splice(Number(b.closest('tr').dataset.i), 1); pintar(); cotizar(); }
   });
+  $('pos-cliente-buscar').addEventListener('input', function () { clearTimeout(temporizadorClientes); temporizadorClientes = setTimeout(buscarClientes, 250); });
+  $('pos-cliente-buscar').addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('pos-clientes').innerHTML = ''; } });
+  $('pos-cliente-quitar').addEventListener('click', function () { cliente = null; mostrarCliente(); cotizar(); $('pos-cliente-buscar').focus(); });
   ['pago-efectivo', 'pago-tarjeta', 'pago-transferencia'].forEach(function (id) { $(id).addEventListener('input', recalcular); });
   $('pos-rapidos').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) { return; }
@@ -198,6 +282,9 @@
     var formato = localStorage.getItem('rv-pos-formato');
     if (formato !== null) { $('pos-formato').value = formato; }
     lineas = JSON.parse(localStorage.getItem(ALMACEN) || '[]') || [];
-  } catch (e) { lineas = []; }
+    cliente = JSON.parse(localStorage.getItem(ALMACEN_CLIENTE) || 'null');
+  } catch (e) { lineas = []; cliente = null; }
+  mostrarCliente();
   pintar();
+  cotizar();
 })();

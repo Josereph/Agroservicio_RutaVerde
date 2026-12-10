@@ -2,7 +2,8 @@
 {% block title %}Punto de venta{% endblock %}
 {% block breadcrumbs %}<li class="breadcrumb-item active">Punto de venta</li>{% endblock %}
 {% block content %}
-<div id="pos" data-buscar="{{ url_for('pos.buscar') }}" data-vender="{{ url_for('pos.vender') }}" data-descontar="{{ '1' if puede_descontar else '0' }}">
+<div id="pos" data-buscar="{{ url_for('pos.buscar') }}" data-vender="{{ url_for('pos.vender') }}" data-descontar="{{ '1' if puede_descontar else '0' }}"
+     data-cotizar="{{ url_for('pos.cotizar') }}" data-clientes="{{ url_for('pos.clientes') }}">
 <div class="d-flex justify-content-between align-items-center mb-2">
   <h1 class="h4 mb-0"><i class="bi bi-shop"></i> {{ turno.punto_venta.nombre }} <span class="text-muted fs-6">· {{ turno.usuario.nombre }} · {{ turno.punto_venta.bodega.nombre }}</span></h1>
   <div class="d-flex gap-2"><a href="{{ url_for('caja.inicio') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-cash-stack"></i> Caja</a>
@@ -29,9 +30,20 @@
       <div class="d-flex justify-content-between align-items-end mt-2"><span class="fs-5">Total</span><span id="pos-total" class="display-6 fw-bold">$0.00</span></div>
     </div></div>
     <div class="card mb-3"><div class="card-body">
-      <div class="row g-2">
-        <div class="col-7"><label class="form-label small mb-0" for="pos-cliente">Cliente</label><input id="pos-cliente" class="form-control form-control-sm" placeholder="Consumidor final" maxlength="150"></div>
-        <div class="col-5"><label class="form-label small mb-0" for="pos-documento">DUI / NIT</label><input id="pos-documento" class="form-control form-control-sm" maxlength="30"></div>
+      <div id="pos-cliente-elegido" class="alert alert-info py-1 px-2 mb-0 justify-content-between align-items-center gap-2" style="display:none">
+        <span id="pos-cliente-texto"></span>
+        <button type="button" class="btn-close" id="pos-cliente-quitar" aria-label="Quitar cliente"></button>
+      </div>
+      <div id="pos-cliente-libre">
+        <div class="position-relative mb-2">
+          <label class="form-label small mb-0" for="pos-cliente-buscar">Cliente registrado <span class="text-muted">(aplica sus precios y descuentos)</span></label>
+          <input id="pos-cliente-buscar" class="form-control form-control-sm" placeholder="Nombre, DUI/NIT o teléfono" autocomplete="off">
+          <div id="pos-clientes" class="list-group position-absolute shadow w-100" style="z-index: 21; left: 0;"></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-7"><label class="form-label small mb-0" for="pos-cliente">O solo el nombre</label><input id="pos-cliente" class="form-control form-control-sm" placeholder="Consumidor final" maxlength="150"></div>
+          <div class="col-5"><label class="form-label small mb-0" for="pos-documento">DUI / NIT</label><input id="pos-documento" class="form-control form-control-sm" maxlength="30"></div>
+        </div>
       </div>
     </div></div>
     <div class="card mb-3"><div class="card-body">

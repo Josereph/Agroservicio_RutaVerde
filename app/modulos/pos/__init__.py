@@ -3,13 +3,15 @@ from decimal import Decimal
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy import or_
 
-from app.models import VentaPago
+from app.extensions import db
+from app.models import Cliente, VentaPago
 from app.modulos.productos import presentacion_json
 from app.nucleo.errores import OperacionDuplicada, ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
-from app.services import caja, existencias, productos, ventas
+from app.services import caja, existencias, precios, productos, ventas
 
 bp = Blueprint('pos', __name__, url_prefix='/pos')
 
@@ -46,6 +48,38 @@ def buscar():
         fila['existencia'] = str((base / p.factor).quantize(Decimal('0.001'))) if base is not None else '0'
         datos.append(fila)
     return jsonify(datos)
+
+
+def cliente_json(c: Cliente) -> dict:
+    return {'id': c.id, 'nombre': c.nombre, 'documento': c.documento, 'mayorista': c.mayorista,
+            'descuento': str(c.descuento.normalize()) if c.descuento else '0'}
+
+
+@bp.route('/clientes')
+@permiso_requerido('ventas.vender')
+def clientes():
+    """Clientes activos por nombre, documento o teléfono, con sus condiciones comerciales."""
+    q = request.args.get('q', '').strip()
+    if len(q) < 2:
+        return jsonify([])
+    patron = f'%{q}%'
+    encontrados = (Cliente.query.filter(Cliente.activo.is_(True),
+                                        or_(Cliente.nombre.ilike(patron), Cliente.documento.ilike(patron),
+                                            Cliente.telefono.ilike(patron)))
+                   .order_by(Cliente.nombre).limit(10).all())
+    return jsonify([cliente_json(c) for c in encontrados])
+
+
+@bp.route('/cotizar', methods=['POST'])
+@permiso_requerido('ventas.vender')
+def cotizar():
+    """Precio de cada línea del carrito para el cliente elegido (solo consulta: no guarda nada)."""
+    datos = request.get_json(silent=True) or {}
+    cliente = db.session.get(Cliente, int(datos['cliente_id'])) if datos.get('cliente_id') else None
+    filas = precios.cotizar(datos.get('lineas') or [], cliente)
+    return jsonify({'lineas': [None if f is None else {
+        'precio': str(f['precio']), 'tarifa': f['tarifa'], 'bruto': str(f['bruto']),
+        'descuento_cliente': str(f['descuento_cliente'])} for f in filas]})
 
 
 def _respuesta(venta, repetida=False):

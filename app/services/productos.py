@@ -19,7 +19,7 @@ from app.utils.tipos import a_decimal
 CAMPOS_PRODUCTO = ('sku', 'nombre', 'descripcion', 'tipo', 'categoria_id', 'marca_id', 'unidad_base_id',
                    'ingrediente_activo', 'registro_sanitario', 'impuesto', 'controla_lote', 'controla_vencimiento',
                    'existencia_minima', 'activo')
-CAMPOS_PRESENTACION = ('nombre', 'factor', 'codigo_barras', 'precio', 'activo')
+CAMPOS_PRESENTACION = ('nombre', 'factor', 'codigo_barras', 'precio', 'precio_mayoreo', 'mayoreo_desde', 'activo')
 IVA = Decimal('0.13')
 
 
@@ -129,8 +129,14 @@ def _validar_presentacion(datos: dict, producto: Producto, presentacion: Present
             and _tiene_movimientos(producto):
         raise ReglaNegocioError('No se puede cambiar el contenido de una presentación de un producto con '
                                 'movimientos: crea una presentación nueva y desactiva esta.')
+    mayoreo = a_decimal(datos.get('precio_mayoreo'), 2) if datos.get('precio_mayoreo') not in (None, '') else None
+    desde = a_decimal(datos.get('mayoreo_desde'), 3) if datos.get('mayoreo_desde') not in (None, '') else None
+    if mayoreo is not None and not (0 <= mayoreo < precio):
+        raise ReglaNegocioError('El precio mayorista debe ser menor que el precio normal.')
+    if desde is not None and (mayoreo is None or desde <= 0):
+        raise ReglaNegocioError('Para vender al mayoreo desde una cantidad, indica también el precio mayorista.')
     return {'nombre': nombre, 'factor': factor, 'precio': precio, 'codigo_barras': codigo,
-            'activo': datos.get('activo', True)}
+            'precio_mayoreo': mayoreo, 'mayoreo_desde': desde, 'activo': datos.get('activo', True)}
 
 
 # ------------------------------------------------------------------ productos

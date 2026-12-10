@@ -31,6 +31,8 @@ class PresentacionForm(FlaskForm):
     precio = DecimalField('Precio de venta (IVA incluido)', places=2, validators=[InputRequired(message='Indica el precio.'),
                                                                                   NumberRange(min=0)])
     codigo_barras = StringField('Código de barras', validators=[Optional(), Length(max=40)])
+    precio_mayoreo = DecimalField('Precio mayorista (IVA incluido)', places=2, validators=[Optional(), NumberRange(min=0)])
+    mayoreo_desde = DecimalField('Mayoreo desde (cantidad)', places=None, validators=[Optional(), NumberRange(min=0.001)])
     activo = BooleanField('Activa', default=True)
 
 

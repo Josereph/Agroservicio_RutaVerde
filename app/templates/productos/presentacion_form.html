@@ -15,6 +15,9 @@
       {{ campo(form.precio, 'col-md-4') }}
       {{ campo(form.codigo_barras, 'col-md-6') }}
       {{ campo(form.activo, 'col-md-6') }}
+      <div class="col-12"><hr class="my-1"><strong>Precio mayorista</strong> <span class="text-muted small">— opcional</span></div>
+      {{ campo(form.precio_mayoreo, 'col-md-4', ayuda='Lo pagan siempre los clientes marcados como mayoristas.') }}
+      {{ campo(form.mayoreo_desde, 'col-md-4', ayuda='Si lo indicas, cualquier cliente lo paga al comprar al menos esta cantidad de esta presentación.') }}
     </div>
   </div>
   <div class="card-footer bg-white d-flex gap-2">

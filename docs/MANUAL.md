@@ -14,7 +14,7 @@ El menú de la izquierda muestra solo lo que el rol de cada usuario permite.
 | Rol | Para quién | Puede |
 |---|---|---|
 | **Cajero** | Quien vende y cobra | Abrir y cerrar **su** turno, vender, registrar devoluciones, programar entregas, consultar productos, existencias y clientes |
-| **Supervisor** | Encargado de tienda | Todo lo del cajero, más: descuentos, anular ventas y compras, ver costos y ganancias, comprar, ajustar inventario, cerrar turnos ajenos, reportes |
+| **Supervisor** | Encargado de tienda | Todo lo del cajero, más: descuentos, condiciones y precios especiales de clientes, anular ventas y compras, ver costos y ganancias, comprar, ajustar inventario, cerrar turnos ajenos, reportes |
 | **Administrador** | Dueño o responsable del sistema | Todo, más: usuarios y roles, datos de la empresa y cajas, configuración, respaldos y auditoría |
 | **Operador logístico** | Logística propia | Servicios de transporte, entregas, vehículos, conductores, incidencias |
 | **Consulta** | Contador, socio | Solo ver |
@@ -77,7 +77,9 @@ Abra **Punto de venta** (o el acceso directo «Punto de venta» del escritorio).
 1. **Buscar** el producto: escanee el código de barras o escriba parte del nombre o del código (**F2** pone el
    cursor en la búsqueda). Elija la presentación: saco, libra, litro…
 2. Ajuste la **cantidad** de cada línea. Se aceptan fracciones, por ejemplo 2.5 libras.
-3. Si la venta es a un cliente registrado, elíjalo. Si no, queda como «Consumidor final».
+3. Si la venta es a un cliente registrado, búsquelo por nombre, documento o teléfono en **Cliente** y elíjalo:
+   los precios se recalculan con sus condiciones (ver «Precios por cliente» en la sección 8). Si no, queda como
+   «Consumidor final» o se escribe un nombre libre.
 4. Escriba el **efectivo recibido**. El sistema calcula el cambio. También se puede pagar con **tarjeta** o
    **transferencia**, o combinar formas de pago. **No hay ventas al crédito.**
 5. Pulse **Cobrar (F9)**. Se imprime el comprobante según el selector «Imprimir»: Ticket 80 mm, Hoja carta o
@@ -88,7 +90,10 @@ Puntos a tener en cuenta:
 - El sistema no deja vender más de lo que hay en existencia, ni producto vencido.
 - Si se cae la luz o se cierra el navegador a media venta, el carrito se recupera al volver a abrir el punto
   de venta. Una venta nunca se cobra dos veces, aunque se pulse *Cobrar* repetidamente.
-- **Descuentos**: solo un usuario con permiso (supervisor) puede aplicarlos.
+- Junto al precio de cada línea se ve la tarifa aplicada (**Mayoreo** o **Especial**) y, si el cliente tiene
+  descuento, cuánto se le rebaja.
+- **Descuentos manuales**: solo un usuario con permiso (supervisor) puede aplicarlos. El descuento del cliente se
+  aplica solo y no necesita permiso.
 - Lo que imprime el sistema es un **comprobante interno**. La factura electrónica (DTE) llegará en una
   versión posterior; mientras tanto se emite con el proveedor actual.
 
@@ -139,7 +144,28 @@ Puntos a tener en cuenta:
      hasta que no haya ninguno.
   5. Pulse **Importar**. Si hay un solo error no se guarda nada.
 
-  La misma pantalla sirve después para **cambiar precios en lote** o agregar productos.
+  La misma pantalla sirve después para **cambiar precios en lote** o agregar productos. Las columnas opcionales
+  `precio_mayoreo` y `mayoreo_desde` cargan el precio mayorista; si se dejan vacías, se conserva el que ya tenía
+  la presentación.
+
+**Precios por cliente**
+
+El sistema elige el precio de cada línea en este orden:
+
+1. **Precio especial**: el pactado con ese cliente para esa presentación. Se cobra tal cual, sin otros
+   descuentos del cliente.
+2. **Precio mayorista**: cada presentación puede tener un precio mayorista (menor que el normal) y, si se quiere,
+   una cantidad mínima («desde»). Lo paga el **cliente mayorista** siempre, y cualquier cliente cuando compra al
+   menos esa cantidad en la línea.
+3. **Precio normal** de la presentación.
+
+Sobre el mayorista y el normal se aplica el **descuento general del cliente** (porcentaje).
+
+- El precio mayorista se define al editar la presentación (Productos → el producto → presentación).
+- «Mayorista» y el descuento general se marcan en la ficha del cliente (Editar → *Condiciones comerciales*).
+- Los precios especiales se agregan o quitan en la ficha del cliente, tarjeta **Condiciones comerciales**.
+- Cambiar condiciones y precios especiales requiere el permiso «Asignar a clientes precios especiales, descuento y condición de mayorista»
+  (administrador y supervisor). Todo cambio queda en la auditoría.
 
 ## 9. Existencias y compras
 

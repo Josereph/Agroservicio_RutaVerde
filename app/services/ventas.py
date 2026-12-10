@@ -2,7 +2,8 @@
 
 Registrar una venta, en una sola transacción:
 1. reserva el correlativo de la caja;
-2. copia precio (IVA incluido), impuesto y costo promedio de cada línea;
+2. fija el precio de cada línea según el cliente y la cantidad (``precios``: especial, mayorista o
+   normal, con el descuento del cliente) y copia impuesto y costo promedio;
 3. descuenta existencias de la bodega de la caja (FEFO, sin lotes vencidos, sin negativos);
 4. registra los pagos: la suma cubre el total (no hay ventas al crédito) y el efectivo
    excedente se devuelve como cambio.
@@ -15,7 +16,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from app.extensions import db
 from app.models import Cliente, MovimientoInventario, Presentacion, TurnoCaja, Venta, VentaLinea, VentaPago
 from app.nucleo.errores import ReglaNegocioError
-from app.services import auditoria, caja, empresa, entregas, existencias, sincronizacion
+from app.services import auditoria, caja, empresa, entregas, existencias, precios, sincronizacion
 from app.utils.fechas import ahora
 from app.utils.tipos import a_decimal
 
@@ -68,12 +69,14 @@ def registrar(turno: TurnoCaja, datos: dict, lineas: list[dict], pagos: list[dic
         producto = presentacion.producto
         nombre = presentacion.descripcion
         cantidad = _cantidad(datos_linea.get('cantidad'), nombre)
-        if presentacion.precio <= 0:
+        cotizacion = precios.linea(presentacion, cantidad, venta.cliente)
+        if cotizacion['precio'] <= 0 and cotizacion['tarifa'] != 'especial':
             raise ReglaNegocioError(f'{nombre} no tiene precio de venta.')
-        bruto = (cantidad * presentacion.precio).quantize(Decimal('0.01'), ROUND_HALF_UP)
-        descuento = caja.monto(datos_linea.get('descuento'), f'Descuento de {nombre}')
-        if descuento > 0 and not usuario.puede('ventas.descontar'):
+        bruto = cotizacion['bruto']
+        manual = caja.monto(datos_linea.get('descuento'), f'Descuento de {nombre}')
+        if manual > 0 and not usuario.puede('ventas.descontar'):
             raise ReglaNegocioError('No tienes permiso para aplicar descuentos.')
+        descuento = cotizacion['descuento_cliente'] + manual
         if descuento > bruto:
             raise ReglaNegocioError(f'El descuento de {nombre} supera el importe de la línea.')
         total = bruto - descuento
@@ -82,7 +85,7 @@ def registrar(turno: TurnoCaja, datos: dict, lineas: list[dict], pagos: list[dic
         else:
             exento += total
         descuento_total += descuento
-        detalle.append((presentacion, cantidad, descuento, total))
+        detalle.append((presentacion, cantidad, descuento, total, cotizacion))
 
     venta.gravado, venta.exento, venta.descuento = gravado, exento, descuento_total
     venta.total = gravado + exento
@@ -96,11 +99,12 @@ def registrar(turno: TurnoCaja, datos: dict, lineas: list[dict], pagos: list[dic
     if clave:
         sincronizacion.registrar_operacion('venta', clave, venta, usuario)
 
-    for presentacion, cantidad, descuento, total in detalle:
+    for presentacion, cantidad, descuento, total, cotizacion in detalle:
         producto = presentacion.producto
         linea = VentaLinea(venta=venta, producto=producto, presentacion=presentacion,
                            descripcion=presentacion.descripcion[:220], cantidad=cantidad, factor=presentacion.factor,
-                           precio_unitario=presentacion.precio, descuento=descuento, total=total,
+                           precio_unitario=cotizacion['precio'], tarifa=cotizacion['tarifa'], descuento=descuento,
+                           total=total,
                            impuesto=producto.impuesto, costo_unitario=producto.costo_promedio)
         db.session.add(linea)
         existencias.salida(producto, bodega, a_decimal(cantidad * presentacion.factor, 3), 'venta', usuario,

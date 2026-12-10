@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `c93c6ba5ecbd`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `2f58a4439d90`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -20,7 +20,7 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`archivos`](#archivos) | auditoria | empresa | sí | sí | 19 |
 | [`auditoria`](#auditoria) | auditoria | empresa | sí | no | 11 |
 | [`alertas`](#alertas) | automatizacion | empresa | no | no | 14 |
-| [`clientes`](#clientes) | clientes | empresa | sí | sí | 16 |
+| [`clientes`](#clientes) | clientes | empresa | sí | sí | 18 |
 | [`compra_lineas`](#compra_lineas) | compras | heredada | sí | no | 11 |
 | [`compras`](#compras) | compras | sucursal | sí | sí | 19 |
 | [`bodegas`](#bodegas) | empresas | sucursal | sí | sí | 8 |
@@ -45,7 +45,7 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`vehiculos`](#vehiculos) | logistica | empresa | sí | sí | 22 |
 | [`categorias_producto`](#categorias_producto) | productos | empresa | sí | sí | 7 |
 | [`marcas`](#marcas) | productos | empresa | sí | sí | 7 |
-| [`presentaciones`](#presentaciones) | productos | heredada | sí | sí | 12 |
+| [`presentaciones`](#presentaciones) | productos | heredada | sí | sí | 14 |
 | [`productos`](#productos) | productos | empresa | sí | sí | 20 |
 | [`unidades_medida`](#unidades_medida) | productos | global | sí | no | 8 |
 | [`proveedores`](#proveedores) | proveedores | empresa | sí | sí | 14 |
@@ -60,7 +60,8 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`turnos_caja`](#turnos_caja) | tesoreria | sucursal | sí | sí | 17 |
 | [`devolucion_lineas`](#devolucion_lineas) | ventas | heredada | sí | no | 8 |
 | [`devoluciones`](#devoluciones) | ventas | sucursal | sí | no | 15 |
-| [`venta_lineas`](#venta_lineas) | ventas | heredada | sí | no | 13 |
+| [`precios_especiales`](#precios_especiales) | ventas | empresa | sí | sí | 8 |
+| [`venta_lineas`](#venta_lineas) | ventas | heredada | sí | no | 14 |
 | [`venta_pagos`](#venta_pagos) | ventas | heredada | sí | no | 6 |
 | [`ventas`](#ventas) | ventas | sucursal | sí | sí | 28 |
 
@@ -215,6 +216,8 @@ Alerta interna. ``clave`` identifica la condición que la origina para no duplic
 | `municipio_id` | INTEGER | FK → `municipios.id` |  |
 | `notas` | TEXT |  |  |
 | `activo` | BOOLEAN | NN | `True` |
+| `mayorista` | BOOLEAN | NN | servidor `false`, `False` |
+| `descuento` | Decimal(2) → BIGINT ×10^2 | NN | servidor `0`, `Decimal('0')` |
 | `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
 | `version` | INTEGER | NN | servidor `1`, `1` |
 | `creado_en` | DATETIME | NN | `ahora()` |
@@ -222,6 +225,7 @@ Alerta interna. ``clave`` identifica la condición que la origina para no duplic
 
 **Restricciones CHECK**
 
+- `ck_clientes_descuento_valido`: `descuento >= 0 AND descuento < 10000`
 - `ck_clientes_tipo_valido`: `tipo IN ('empresa', 'particular')`
 
 ---
@@ -903,6 +907,8 @@ Dirección concreta usada como origen o destino de servicios.
 | `factor` | Decimal(9) → BIGINT ×10^9 | NN | `Decimal('1')` |
 | `codigo_barras` | STRING(40) | U |  |
 | `precio` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `precio_mayoreo` | Decimal(2) → BIGINT ×10^2 |  |  |
+| `mayoreo_desde` | Decimal(3) → BIGINT ×10^3 |  |  |
 | `es_principal` | BOOLEAN | NN | `False` |
 | `activo` | BOOLEAN | NN | `True` |
 | `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
@@ -913,6 +919,8 @@ Dirección concreta usada como origen o destino de servicios.
 **Restricciones CHECK**
 
 - `ck_presentaciones_factor_positivo`: `factor > 0`
+- `ck_presentaciones_mayoreo_desde_con_precio`: `mayoreo_desde IS NULL OR (precio_mayoreo IS NOT NULL AND mayoreo_desde > 0)`
+- `ck_presentaciones_mayoreo_no_negativo`: `precio_mayoreo IS NULL OR precio_mayoreo >= 0`
 - `ck_presentaciones_precio_no_negativo`: `precio >= 0`
 
 **Únicos compuestos**
@@ -1298,6 +1306,32 @@ Mercadería que un cliente regresa de una venta completada; se le reintegra el i
 
 ---
 
+## precios_especiales
+
+**Modelo:** `PrecioEspecial` · **Dominio:** ventas · **Alcance:** empresa  
+Precio pactado con un cliente para una presentación (IVA incluido). Tiene prioridad sobre los demás.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `cliente_id` | INTEGER | NN · I · FK → `clientes.id` |  |
+| `presentacion_id` | INTEGER | NN · I · FK → `presentaciones.id` |  |
+| `precio` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+| `version` | INTEGER | NN | servidor `1`, `1` |
+| `creado_en` | DATETIME | NN | `ahora()` |
+| `actualizado_en` | DATETIME | NN | `ahora()` |
+
+**Restricciones CHECK**
+
+- `ck_precios_especiales_precio_no_negativo`: `precio >= 0`
+
+**Únicos compuestos**
+
+- `uq_precios_especiales_cliente_presentacion`: (cliente_id, presentacion_id)
+
+---
+
 ## venta_lineas
 
 **Modelo:** `VentaLinea` · **Dominio:** ventas · **Alcance:** heredada (cabecera `ventas`)  
@@ -1312,6 +1346,7 @@ Mercadería que un cliente regresa de una venta completada; se le reintegra el i
 | `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
 | `factor` | Decimal(9) → BIGINT ×10^9 | NN |  |
 | `precio_unitario` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `tarifa` | STRING(10) | NN | servidor `normal`, `'normal'` |
 | `descuento` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
 | `total` | Decimal(2) → BIGINT ×10^2 | NN |  |
 | `impuesto` | STRING(10) | NN |  |
@@ -1324,6 +1359,7 @@ Mercadería que un cliente regresa de una venta completada; se le reintegra el i
 - `ck_venta_lineas_factor_positivo`: `factor > 0`
 - `ck_venta_lineas_importes_no_negativos`: `precio_unitario >= 0 AND descuento >= 0 AND total >= 0 AND costo_unitario >= 0`
 - `ck_venta_lineas_impuesto_valido`: `impuesto IN ('exento', 'gravado')`
+- `ck_venta_lineas_tarifa_valido`: `tarifa IN ('especial', 'mayoreo', 'normal')`
 
 ---
 

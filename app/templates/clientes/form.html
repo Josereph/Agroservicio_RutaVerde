@@ -20,6 +20,11 @@
       {{ campo(form.direccion, 'col-12') }}
       {{ campo(form.notas, 'col-12', rows=3) }}
       {{ campo(form.activo, 'col-12') }}
+      {% if puede('clientes.precios') %}
+      <div class="col-12"><hr class="my-1"><strong>Condiciones comerciales</strong> <span class="text-muted small">— los precios especiales por producto se asignan en la ficha del cliente</span></div>
+      {{ campo(form.mayorista, 'col-md-8') }}
+      {{ campo(form.descuento, 'col-md-4', ayuda='Se aplica sobre el precio normal o mayorista, no sobre precios especiales.') }}
+      {% endif %}
     </div>
   </div>
   <div class="card-footer bg-white d-flex gap-2">

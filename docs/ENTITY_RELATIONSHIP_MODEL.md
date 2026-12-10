@@ -268,6 +268,8 @@ erDiagram
         decimal factor "Factor > 0, unidades base"
         string codigo_barras UK
         decimal precio "Dinero >= 0, IVA incluido"
+        decimal precio_mayoreo "Dinero, menor que precio"
+        decimal mayoreo_desde "Cantidad mínima, requiere precio_mayoreo"
         bool es_principal
     }
 ```
@@ -419,6 +421,32 @@ erDiagram
         decimal cantidad "en presentaciones"
         decimal total "reintegro proporcional"
         bool reingresa "falso: dañado"
+    }
+```
+
+### 1.10 Precios mayoristas, descuentos y precios especiales
+
+El precio de cada línea de venta se decide en este orden: precio especial pactado con el cliente para la
+presentación; precio mayorista de la presentación (si el cliente es mayorista o la cantidad llega a
+`mayoreo_desde`); precio normal. Sobre el mayorista y el normal se aplica el descuento general del cliente
+(porcentaje). La línea guarda la tarifa aplicada (`venta_lineas.tarifa`: normal, mayoreo o especial).
+
+```mermaid
+erDiagram
+    clientes ||--o{ precios_especiales : "cliente_id"
+    presentaciones ||--o{ precios_especiales : "presentacion_id"
+
+    clientes {
+        bool mayorista "paga precio_mayoreo siempre"
+        decimal descuento "porcentaje 0 a 99.99"
+    }
+    precios_especiales {
+        int id PK
+        string uuid UK
+        int version
+        int cliente_id FK "UK con presentacion_id"
+        int presentacion_id FK
+        decimal precio "Dinero >= 0, IVA incluido"
     }
 ```
 

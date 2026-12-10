@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import encabezado, estado, boton_post %}
+{% from '_macros.html' import encabezado, estado, boton_post, csrf %}
 {% block title %}{{ cliente.nombre }}{% endblock %}
 {% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('clientes.listado') }}">Clientes</a></li>
 <li class="breadcrumb-item active">{{ cliente.nombre }}</li>{% endblock %}
@@ -24,6 +24,27 @@
         {% if cliente.notas %}<dt>Notas</dt><dd class="text-pre">{{ cliente.notas }}</dd>{% endif %}
         <dt>Registrado</dt><dd>{{ cliente.creado_en|fecha_hora }}</dd>
       </dl></div>
+    </div>
+    <div class="card mb-3" id="precios"><div class="card-header">Condiciones comerciales</div>
+      <div class="card-body small">
+        <div>{% if cliente.mayorista %}<span class="badge text-bg-primary">Mayorista</span> paga el precio mayorista{% else %}Precio normal (o mayorista por cantidad){% endif %}</div>
+        <div>Descuento general: <strong>{{ cliente.descuento|numero(2) }} %</strong></div>
+      </div>
+      <ul class="list-group list-group-flush">{% for e in cliente.precios_especiales %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
+          <span>{{ e.presentacion.descripcion }}<div class="text-muted">normal {{ e.presentacion.precio|dinero }}</div></span>
+          <span class="text-nowrap"><strong>{{ e.precio|dinero }}</strong>
+          {% if puede('clientes.precios') %}{{ boton_post(url_for('clientes.quitar_precio_especial', id=e.id), '', 'btn-outline-danger', 'x-lg', '¿Quitar el precio especial de ' ~ e.presentacion.descripcion ~ '?') }}{% endif %}</span></li>
+      {% else %}<li class="list-group-item small text-muted">Sin precios especiales.</li>{% endfor %}</ul>
+      {% if puede('clientes.precios') and presentaciones %}
+      <form method="post" action="{{ url_for('clientes.precio_especial', id=cliente.id) }}" class="card-body border-top row g-2">
+        {{ csrf() }}
+        <div class="col-12"><label class="form-label small mb-0" for="pe-pres">Precio especial para</label>
+          <select id="pe-pres" name="presentacion_id" class="form-select form-select-sm" required><option value="">— Producto y presentación —</option>
+          {% for p in presentaciones %}<option value="{{ p.id }}">{{ p.descripcion }} ({{ p.precio|dinero }})</option>{% endfor %}</select></div>
+        <div class="col-7"><label class="form-label small mb-0" for="pe-precio">Precio con IVA</label><input id="pe-precio" name="precio" inputmode="decimal" class="form-control form-control-sm" required></div>
+        <div class="col-5 d-grid align-self-end"><button class="btn btn-sm btn-outline-primary">Guardar</button></div>
+      </form>{% endif %}
     </div>
     {% if puede('finanzas.ver') %}
     <div class="card rv-kpi mb-3"><div class="rv-kpi-label">Saldo pendiente de cobro</div><div class="rv-kpi-valor {{ 'text-danger' if saldo > 0 }}">{{ saldo|dinero }}</div></div>

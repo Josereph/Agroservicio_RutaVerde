@@ -12,6 +12,7 @@ from flask_login import current_user
 PERMISOS = {
     'clientes.ver': 'Consultar clientes',
     'clientes.editar': 'Crear y editar clientes',
+    'clientes.precios': 'Asignar a clientes precios especiales, descuento y condición de mayorista',
     'servicios.ver': 'Consultar servicios',
     'servicios.editar': 'Crear y editar servicios',
     'servicios.estado': 'Cambiar estado y registrar eventos de servicios',

@@ -136,6 +136,7 @@ SERVICIOS = {
     'ventas': 'ventas',
     'entregas': 'ventas',
     'devoluciones': 'ventas',
+    'precios': 'ventas',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe
@@ -243,6 +244,7 @@ TABLAS = {
     'unidades_medida': Tabla('productos', 'global', True, False),
     # clientes
     'clientes': Tabla('clientes', 'empresa', True, True),
+    'precios_especiales': Tabla('ventas', 'empresa', True, True),
     # logística
     'ubicaciones': Tabla('logistica', 'empresa', True, True),
     'tipos_vehiculo': Tabla('logistica', 'empresa', True, True),

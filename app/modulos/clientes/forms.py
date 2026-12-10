@@ -1,8 +1,8 @@
 import re
 
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, SelectField, StringField, TextAreaField
-from wtforms.validators import DataRequired, Email, Length, Optional, ValidationError
+from wtforms import BooleanField, DecimalField, SelectField, StringField, TextAreaField
+from wtforms.validators import DataRequired, Email, Length, NumberRange, Optional, ValidationError
 
 from app.models import Cliente
 from app.modulos.comun import SelectId
@@ -43,3 +43,7 @@ class ClienteForm(FlaskForm):
     direccion = StringField('Dirección', validators=[Optional(), Length(max=255)])
     notas = TextAreaField('Notas', validators=[Optional(), Length(max=2000)])
     activo = BooleanField('Activo', default=True)
+    # Condiciones comerciales: solo se guardan con el permiso «clientes.precios».
+    mayorista = BooleanField('Cliente mayorista (paga el precio mayorista de cada producto)')
+    descuento = DecimalField('Descuento general (%)', places=2, default=0,
+                             validators=[Optional(), NumberRange(min=0, max=99.99, message='Entre 0 y 99.99 %.')])

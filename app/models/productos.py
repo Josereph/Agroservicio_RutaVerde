@@ -94,6 +94,9 @@ class Presentacion(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
         db.UniqueConstraint('producto_id', 'nombre', name='uq_presentaciones_producto_nombre'),
         db.CheckConstraint('factor > 0', name='factor_positivo'),
         db.CheckConstraint('precio >= 0', name='precio_no_negativo'),
+        db.CheckConstraint('precio_mayoreo IS NULL OR precio_mayoreo >= 0', name='mayoreo_no_negativo'),
+        db.CheckConstraint('mayoreo_desde IS NULL OR (precio_mayoreo IS NOT NULL AND mayoreo_desde > 0)',
+                           name='mayoreo_desde_con_precio'),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -102,6 +105,10 @@ class Presentacion(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
     factor = db.Column(Factor(), nullable=False, default=Decimal('1'))    # unidades base por presentación
     codigo_barras = db.Column(db.String(40), unique=True)
     precio = db.Column(Dinero(), nullable=False, default=Decimal('0'))     # precio de venta final (IVA incluido)
+    # Precio mayorista (IVA incluido): para clientes mayoristas siempre y, si hay ``mayoreo_desde``, para
+    # cualquiera que compre al menos esa cantidad de esta presentación.
+    precio_mayoreo = db.Column(Dinero())
+    mayoreo_desde = db.Column(Cantidad())
     es_principal = db.Column(db.Boolean, nullable=False, default=False)
     activo = db.Column(db.Boolean, nullable=False, default=True)
 

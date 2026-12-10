@@ -146,9 +146,12 @@ def _guardar_presentacion(producto, presentacion=None):
     form = PresentacionForm(obj=presentacion)
     if request.method == 'GET' and presentacion is not None:
         form.factor.data = _legible(presentacion.factor)
+        if presentacion.mayoreo_desde is not None:
+            form.mayoreo_desde.data = _legible(presentacion.mayoreo_desde)
     if form.validate_on_submit():
         datos = {'nombre': form.nombre.data, 'factor': form.factor.data, 'precio': form.precio.data,
-                 'codigo_barras': form.codigo_barras.data, 'activo': form.activo.data}
+                 'codigo_barras': form.codigo_barras.data, 'activo': form.activo.data,
+                 'precio_mayoreo': form.precio_mayoreo.data, 'mayoreo_desde': form.mayoreo_desde.data}
         try:
             with unidad_de_trabajo():
                 svc.guardar_presentacion(producto, datos, presentacion)

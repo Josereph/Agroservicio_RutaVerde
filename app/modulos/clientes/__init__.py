@@ -1,7 +1,10 @@
 from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
-from app.models import Cliente, Municipio, Servicio
+from flask_login import current_user
+
+from app.extensions import db
+from app.models import Cliente, Municipio, PrecioEspecial, Presentacion, Producto, Servicio
 from app.modulos.clientes.forms import ClienteForm
 from app.modulos.comun import RevertirTransaccion, errores_formulario, obtener_o_404, paginar
 from app.nucleo.errores import ReglaNegocioError
@@ -10,6 +13,7 @@ from app.permisos import permiso_requerido
 from app.services import archivos as svc_archivos
 from app.services import clientes as svc_clientes
 from app.services import finanzas as svc_finanzas
+from app.services import precios as svc_precios
 
 bp = Blueprint('clientes', __name__, url_prefix='/clientes')
 
@@ -29,6 +33,11 @@ def _datos(form) -> dict:
     datos['nombre'] = datos['nombre'].strip()
     datos['municipio_id'] = form.municipio_id.id_o_none
     return datos
+
+
+def _condiciones(cliente, form):
+    if current_user.puede('clientes.precios'):
+        svc_precios.condiciones(cliente, form.mayorista.data, form.descuento.data)
 
 
 @bp.route('/')
@@ -60,6 +69,7 @@ def nuevo():
         try:
             with unidad_de_trabajo():
                 cliente = svc_clientes.crear(_datos(form))
+                _condiciones(cliente, form)
         except ReglaNegocioError as exc:
             flash(str(exc), 'danger')
         else:
@@ -82,6 +92,7 @@ def editar(id):
         try:
             with unidad_de_trabajo():
                 svc_clientes.actualizar(cliente, _datos(form))
+                _condiciones(cliente, form)
         except ReglaNegocioError as exc:
             flash(str(exc), 'danger')
         else:
@@ -100,8 +111,38 @@ def detalle(id):
     saldo = sum((svc_finanzas.saldo_servicio(s) for s in cliente.servicios.filter(Servicio.estado != 'cancelado')),
                 start=svc_finanzas.CERO)
     archivos = svc_archivos.de_entidad('cliente', cliente.id)
+    presentaciones = (Presentacion.query.join(Producto).filter(Presentacion.activo.is_(True), Producto.activo.is_(True))
+                      .order_by(Producto.nombre, Presentacion.nombre).all()
+                      if current_user.puede('clientes.precios') else [])
     return render_template('clientes/detalle.html', cliente=cliente, servicios=servicios, saldo=saldo,
-                           archivos=archivos, Servicio=Servicio)
+                           archivos=archivos, Servicio=Servicio, presentaciones=presentaciones)
+
+
+@bp.route('/<int:id>/precios-especiales', methods=['POST'])
+@permiso_requerido('clientes.precios')
+def precio_especial(id):
+    """Asigna o cambia el precio especial del cliente para una presentación."""
+    cliente = obtener_o_404(Cliente, id)
+    presentacion = db.session.get(Presentacion, request.form.get('presentacion_id', type=int) or 0)
+    try:
+        with unidad_de_trabajo():
+            svc_precios.guardar_especial(cliente, presentacion, request.form.get('precio'))
+    except ReglaNegocioError as exc:
+        flash(str(exc), 'danger')
+    else:
+        flash('Precio especial guardado.', 'success')
+    return redirect(url_for('clientes.detalle', id=cliente.id) + '#precios')
+
+
+@bp.route('/precios-especiales/<int:id>/eliminar', methods=['POST'])
+@permiso_requerido('clientes.precios')
+def quitar_precio_especial(id):
+    especial = obtener_o_404(PrecioEspecial, id)
+    cliente_id = especial.cliente_id
+    with unidad_de_trabajo():
+        svc_precios.quitar_especial(especial)
+    flash('Precio especial eliminado: el cliente vuelve a pagar el precio de lista.', 'success')
+    return redirect(url_for('clientes.detalle', id=cliente_id) + '#precios')
 
 
 @bp.route('/<int:id>/eliminar', methods=['POST'])

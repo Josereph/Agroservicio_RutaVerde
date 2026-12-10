@@ -152,8 +152,10 @@ class VentaLinea(IdentidadGlobal, db.Model):
     __tablename__ = 'venta_lineas'
 
     IMPUESTOS = {'gravado': 'Gravado', 'exento': 'Exento'}
+    TARIFAS = {'normal': 'Precio normal', 'mayoreo': 'Precio mayorista', 'especial': 'Precio especial'}
     __table_args__ = (
         valores_permitidos('impuesto', IMPUESTOS),
+        valores_permitidos('tarifa', TARIFAS),
         db.CheckConstraint('cantidad > 0', name='cantidad_positiva'),
         db.CheckConstraint('factor > 0', name='factor_positivo'),
         db.CheckConstraint('precio_unitario >= 0 AND descuento >= 0 AND total >= 0 AND costo_unitario >= 0',
@@ -167,8 +169,9 @@ class VentaLinea(IdentidadGlobal, db.Model):
     descripcion = db.Column(db.String(220), nullable=False)
     cantidad = db.Column(Cantidad(), nullable=False)                # en presentaciones
     factor = db.Column(Factor(), nullable=False)                    # unidades base por presentación
-    precio_unitario = db.Column(Dinero(), nullable=False)           # IVA incluido, copiado del catálogo
-    descuento = db.Column(Dinero(), nullable=False, default=CERO)   # monto de la línea
+    precio_unitario = db.Column(Dinero(), nullable=False)           # IVA incluido, el aplicado (según tarifa)
+    tarifa = db.Column(db.String(10), nullable=False, default='normal', server_default='normal')
+    descuento = db.Column(Dinero(), nullable=False, default=CERO)   # monto de la línea (cliente + manual)
     total = db.Column(Dinero(), nullable=False)                     # cantidad × precio − descuento
     impuesto = db.Column(db.String(10), nullable=False)
     costo_unitario = db.Column(PrecioUnitario(), nullable=False)    # por unidad base, sin IVA

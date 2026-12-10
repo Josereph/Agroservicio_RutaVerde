@@ -1,5 +1,24 @@
 # Changelog
 
+## [Sin publicar] — Precios mayoristas, descuentos y precios especiales (rama `ERP_Desarrollo`)
+
+### Agregado
+- **Precio mayorista** por presentación, con cantidad mínima opcional (`mayoreo_desde`). Lo paga el cliente
+  marcado como mayorista siempre, o cualquier cliente que llegue a la cantidad mínima en la línea.
+- **Descuento general del cliente** (porcentaje), aplicado solo sobre el precio normal o mayorista.
+- **Precios especiales** por cliente y presentación, desde la ficha del cliente. Tienen prioridad y no reciben
+  el descuento general.
+- **Punto de venta**: búsqueda de clientes registrados; el carrito se cotiza en el servidor con las condiciones
+  del cliente y muestra la tarifa de cada línea. La venta recalcula los precios al registrarse, sin depender del
+  navegador, y guarda la tarifa aplicada en cada línea (`venta_lineas.tarifa`).
+- Permiso `clientes.precios`, que la migración `2f58a4439d90` concede a los roles Administrador y Supervisor.
+- Importación del catálogo: columnas opcionales `precio_mayoreo` y `mayoreo_desde`.
+
+### Cambiado
+- El descuento de una línea de venta suma el descuento del cliente y el manual. El manual sigue exigiendo
+  permiso; el del cliente no.
+- Actualizar precios por importación conserva el precio mayorista existente si las columnas vienen vacías.
+
 ## [Sin publicar] — Devoluciones de clientes (rama `ERP_Desarrollo`)
 
 ### Agregado

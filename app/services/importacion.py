@@ -26,7 +26,7 @@ MAX_FILAS = 5000
 
 COLUMNAS = ('codigo', 'nombre', 'tipo', 'categoria', 'marca', 'unidad', 'impuesto', 'ingrediente_activo',
             'presentacion', 'factor', 'precio', 'codigo_barras', 'existencia', 'costo', 'lote', 'vencimiento',
-            'minimo')
+            'minimo', 'precio_mayoreo', 'mayoreo_desde')
 OBLIGATORIAS = ('nombre', 'unidad', 'presentacion', 'factor', 'precio')
 
 _SINONIMOS = {
@@ -37,15 +37,17 @@ _SINONIMOS = {
     'existencia_inicial': 'existencia', 'cantidad': 'existencia', 'costo_unitario': 'costo',
     'costo_sin_iva': 'costo', 'fecha_vencimiento': 'vencimiento', 'vence': 'vencimiento',
     'existencia_minima': 'minimo', 'minima': 'minimo',
+    'precio_mayorista': 'precio_mayoreo', 'mayoreo': 'precio_mayoreo', 'mayorista': 'precio_mayoreo',
+    'mayoreo_desde_cantidad': 'mayoreo_desde', 'minimo_mayoreo': 'mayoreo_desde',
 }
 
 PLANTILLA = [
     COLUMNAS,
     ('', 'Urea 46%', 'fertilizante', 'Fertilizantes', 'Yara', 'lb', 'gravado', '', 'Saco 100 lb', '100', '38.50',
-     '7401234500011', '20', '30.00', '', '', '5'),
-    ('', 'Urea 46%', '', '', '', '', '', '', 'Libra', '1', '0.45', '', '', '', '', '', ''),
+     '7401234500011', '20', '30.00', '', '', '5', '36.00', '10'),
+    ('', 'Urea 46%', '', '', '', '', '', '', 'Libra', '1', '0.45', '', '', '', '', '', '', '', ''),
     ('', 'Cipermetrina 25 EC', 'insecticida', 'Insecticidas', '', 'l', 'gravado', 'Cipermetrina', 'Litro', '1',
-     '9.75', '', '12', '6.10', 'L2026-01', '31/12/2027', '3'),
+     '9.75', '', '12', '6.10', 'L2026-01', '31/12/2027', '3', '', ''),
 ]
 
 
@@ -178,7 +180,9 @@ def _importar_producto(grupo: list[dict], bodega, usuario, permitir_existencias:
                 raise ErrorFila('falta «presentacion»')
             datos_presentacion = {'nombre': fila['presentacion'], 'factor': _numero(fila, 'factor', 9, True),
                                   'precio': _numero(fila, 'precio', 2, True),
-                                  'codigo_barras': fila.get('codigo_barras') or None}
+                                  'codigo_barras': fila.get('codigo_barras') or None,
+                                  'precio_mayoreo': _numero(fila, 'precio_mayoreo', 2),
+                                  'mayoreo_desde': _numero(fila, 'mayoreo_desde', 3)}
             if producto is None:
                 actual = primera
                 unidad = _unidad(primera.get('unidad'))
@@ -208,11 +212,18 @@ def _importar_producto(grupo: list[dict], bodega, usuario, permitir_existencias:
                     if presentacion.factor != datos_presentacion['factor']:
                         raise ErrorFila(f'«{presentacion.nombre}» ya existe con contenido {presentacion.factor.normalize()}; '
                                         'el contenido no se cambia por importación')
-                    if presentacion.precio != datos_presentacion['precio']:
+                    # Columnas de mayoreo vacías: se conserva lo que ya tenía la presentación.
+                    mayoreo = datos_presentacion['precio_mayoreo']
+                    mayoreo = presentacion.precio_mayoreo if mayoreo is None else mayoreo
+                    desde = datos_presentacion['mayoreo_desde']
+                    desde = presentacion.mayoreo_desde if desde is None else desde
+                    if (presentacion.precio, presentacion.precio_mayoreo, presentacion.mayoreo_desde) != \
+                            (datos_presentacion['precio'], mayoreo, desde):
                         productos.guardar_presentacion(producto, {
                             'nombre': presentacion.nombre, 'factor': presentacion.factor,
                             'precio': datos_presentacion['precio'], 'activo': presentacion.activo,
-                            'codigo_barras': datos_presentacion['codigo_barras'] or presentacion.codigo_barras},
+                            'codigo_barras': datos_presentacion['codigo_barras'] or presentacion.codigo_barras,
+                            'precio_mayoreo': mayoreo, 'mayoreo_desde': desde},
                             presentacion)
                         resultado['precios_actualizados'] += 1
             _existencia_inicial(fila, producto, presentacion, con_movimientos, bodega, usuario, permitir_existencias,
