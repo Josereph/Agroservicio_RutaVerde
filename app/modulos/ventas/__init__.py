@@ -1,4 +1,4 @@
-"""Ventas: consulta, detalle, anulación y reimpresión (ticket 80 mm y hoja carta)."""
+"""Ventas: consulta, detalle, anulación, devoluciones y reimpresión (ticket 80 mm y hoja carta)."""
 from datetime import date, datetime, time, timedelta
 
 import csv
@@ -9,12 +9,12 @@ from flask_login import current_user
 from sqlalchemy import func, or_
 
 from app.extensions import db
-from app.models import Cliente, Municipio, PuntoVenta, Servicio, Ubicacion, Venta, VentaPago
+from app.models import Cliente, Devolucion, Municipio, PuntoVenta, Servicio, Ubicacion, Venta, VentaPago
 from app.modulos.comun import obtener_o_404, paginar
 from app.nucleo.errores import ReglaNegocioError
 from app.nucleo.transaccion import unidad_de_trabajo
 from app.permisos import permiso_requerido
-from app.services import configuracion, empresa, entregas, reportes
+from app.services import caja, configuracion, devoluciones, empresa, entregas, reportes
 from app.services import ventas as svc
 
 bp = Blueprint('ventas', __name__, url_prefix='/ventas')
@@ -58,8 +58,10 @@ def listado():
 @permiso_requerido('ventas.ver')
 def detalle(id):
     venta = obtener_o_404(Venta, id)
+    recien = request.args.get('devolucion', type=int)
     return render_template('ventas/detalle.html', venta=venta, Venta=Venta, FORMAS=VentaPago.FORMAS,
-                           entrega=entregas.de_venta(venta), Servicio=Servicio)
+                           entrega=entregas.de_venta(venta), Servicio=Servicio,
+                           recien=recien if any(d.id == recien for d in venta.devoluciones) else None)
 
 
 @bp.route('/<int:id>/anular', methods=['POST'])
@@ -74,6 +76,47 @@ def anular(id):
     else:
         flash(f'Venta {venta.codigo} anulada; la mercadería regresó al inventario.', 'success')
     return redirect(url_for('ventas.detalle', id=venta.id))
+
+
+@bp.route('/<int:id>/devolver', methods=['GET', 'POST'])
+@permiso_requerido('ventas.devolver')
+def devolver(id):
+    """Devolución parcial o total de una venta, haya o no caja abierta."""
+    venta = obtener_o_404(Venta, id)
+    if request.method == 'POST':
+        lineas = [{'venta_linea_id': l.id, 'cantidad': request.form.get(f'cantidad_{l.id}') or '0',
+                   'reingresa': request.form.get(f'danado_{l.id}') != '1'} for l in venta.lineas]
+        try:
+            with unidad_de_trabajo():
+                devolucion = devoluciones.registrar(venta, lineas, request.form, current_user)
+        except ReglaNegocioError as exc:
+            flash(str(exc), 'danger')
+        else:
+            flash(f'Devolución {devolucion.codigo} registrada: reintegra {devolucion.total} al cliente.', 'success')
+            return redirect(url_for('ventas.detalle', id=venta.id, devolucion=devolucion.id))
+    return render_template('ventas/devolver.html', venta=venta, FORMAS=Devolucion.FORMAS,
+                           turno=caja.turno_abierto(current_user))
+
+
+@bp.route('/devoluciones')
+@permiso_requerido('ventas.ver')
+def lista_devoluciones():
+    desde = _fecha('desde', date.today() - timedelta(days=30))
+    hasta = _fecha('hasta', date.today())
+    filtro = [Devolucion.fecha >= datetime.combine(desde, time.min),
+              Devolucion.fecha < datetime.combine(hasta + timedelta(days=1), time.min)]
+    pag = paginar(Devolucion.query.filter(*filtro).order_by(Devolucion.fecha.desc(), Devolucion.id.desc()))
+    total = db.session.query(func.coalesce(func.sum(Devolucion.total), 0)).filter(*filtro).scalar()
+    return render_template('ventas/devoluciones.html', pag=pag, desde=desde, hasta=hasta, total=total,
+                           FORMAS=Devolucion.FORMAS)
+
+
+@bp.route('/devoluciones/<int:id>/ticket')
+@permiso_requerido('ventas.ver')
+def ticket_devolucion(id):
+    return render_template('ventas/devolucion_ticket.html', devolucion=obtener_o_404(Devolucion, id),
+                           empresa=empresa.empresa_actual(), FORMAS=Devolucion.FORMAS,
+                           imprimir=request.args.get('imprimir') == '1')
 
 
 @bp.route('/reporte')

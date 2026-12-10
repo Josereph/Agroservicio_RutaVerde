@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, csrf %}
+{% block title %}Devolución de {{ venta.codigo }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ventas.listado') }}">Ventas</a></li><li class="breadcrumb-item"><a href="{{ url_for('ventas.detalle', id=venta.id) }}">{{ venta.codigo }}</a></li><li class="breadcrumb-item active">Devolución</li>{% endblock %}
+{% block content %}
+{{ encabezado('Devolución de la venta ' ~ venta.codigo, venta.fecha|fecha_hora ~ ' · ' ~ venta.cliente_nombre, 'arrow-return-left') }}
+{% if venta.estado != 'completada' %}<div class="alert alert-secondary">La venta está anulada: no admite devoluciones.</div>{% else %}
+<form method="post" data-confirmar="¿Registrar la devolución y reintegrar el dinero al cliente?">
+  {{ csrf() }}
+  <div class="card mb-3"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Producto</th><th class="text-end">Vendido</th><th class="text-end">Ya devuelto</th><th class="text-end">Cobrado</th><th style="width:9rem">Devuelve</th><th class="text-center">Dañado<div class="small fw-normal text-muted">no vuelve al inventario</div></th></tr></thead>
+    <tbody>{% for l in venta.lineas %}{% set queda = l.cantidad - l.cantidad_devuelta %}
+      <tr><td>{{ l.descripcion }}</td><td class="text-end">{{ l.cantidad|numero(3) }}</td>
+        <td class="text-end">{{ l.cantidad_devuelta|numero(3) if l.cantidad_devuelta else '—' }}</td>
+        <td class="text-end">{{ l.total|dinero }}</td>
+        <td>{% if queda > 0 %}<input type="number" class="form-control form-control-sm text-end" name="cantidad_{{ l.id }}" min="0" max="{{ queda }}" step="0.001" placeholder="0" aria-label="Cantidad que devuelve de {{ l.descripcion }}">
+          <div class="small text-muted">máx. {{ queda|numero(3) }}</div>{% else %}<span class="text-muted small">Devuelto todo</span>{% endif %}</td>
+        <td class="text-center">{% if queda > 0 %}<input class="form-check-input" type="checkbox" name="danado_{{ l.id }}" value="1" aria-label="{{ l.descripcion }} dañado">{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-body row g-3">
+    <div class="col-md-4"><label class="form-label" for="forma">Reintegro</label>
+      <select id="forma" name="forma" class="form-select">{% for k, v in FORMAS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+      <div class="form-text">{% if turno %}El efectivo sale de tu caja ({{ turno.punto_venta.nombre }}).{% else %}No tienes caja abierta: el efectivo se entrega fuera de caja.{% endif %}</div></div>
+    <div class="col-md-3"><label class="form-label" for="referencia">Referencia</label><input id="referencia" name="referencia" class="form-control" maxlength="60" placeholder="Voucher o transferencia"></div>
+    <div class="col-md-5"><label class="form-label" for="motivo">Motivo</label><input id="motivo" name="motivo" class="form-control" maxlength="200" required></div>
+    <div class="col-12 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-arrow-return-left"></i> Registrar devolución</button>
+      <a href="{{ url_for('ventas.detalle', id=venta.id) }}" class="btn btn-outline-secondary">Cancelar</a></div>
+    <p class="small text-muted mb-0">Se reintegra la parte proporcional de lo cobrado en cada línea (con sus descuentos).</p>
+  </div></div>
+</form>
+{% endif %}
+{% endblock %}

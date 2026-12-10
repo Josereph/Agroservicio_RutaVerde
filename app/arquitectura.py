@@ -56,7 +56,7 @@ DOMINIOS: dict[str, Dominio] = {d.codigo: d for d in (
        ['proveedores', 'productos', 'inventario', 'cxp', 'empresas']),
     _d('pos', 'Punto de venta', 'Pantalla de venta rápida de la caja (solo presentación: usa ventas y caja).', 'H4',
        True, ['ventas', 'tesoreria']),
-    _d('ventas', 'Ventas', 'Venta de contado con correlativo por caja, anulación. Devoluciones y cotizaciones: '
+    _d('ventas', 'Ventas', 'Venta de contado con correlativo por caja, anulación y devoluciones. Cotizaciones: '
        'posterior.', 'H4', True,
        ['clientes', 'productos', 'inventario', 'tesoreria', 'cxc', 'facturacion', 'empresas', 'logistica']),
     _d('facturacion', 'Facturación electrónica',
@@ -135,6 +135,7 @@ SERVICIOS = {
     'importacion': 'inventario',
     'ventas': 'ventas',
     'entregas': 'ventas',
+    'devoluciones': 'ventas',
 }
 
 # Servicios autorizados a confirmar su propia transacción. Toda excepción debe
@@ -234,6 +235,8 @@ TABLAS = {
     'ventas': Tabla('ventas', 'sucursal', True, True),
     'venta_lineas': Tabla('ventas', 'heredada', True, False, 'ventas'),
     'venta_pagos': Tabla('ventas', 'heredada', True, False, 'ventas'),
+    'devoluciones': Tabla('ventas', 'sucursal', True, False),
+    'devolucion_lineas': Tabla('ventas', 'heredada', True, False, 'devoluciones'),
     # catálogos geográficos oficiales y técnicos
     'departamentos': Tabla('administracion', 'global', False, False),
     'municipios': Tabla('administracion', 'global', False, False),

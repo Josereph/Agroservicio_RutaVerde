@@ -5,6 +5,7 @@
 {% block content %}
 {% call encabezado('Ventas', None, 'receipt') %}
   {% if puede('reportes.ver') and puede('compras.ver') %}<a href="{{ url_for('ventas.reporte', desde=desde.isoformat(), hasta=hasta.isoformat()) }}" class="btn btn-outline-secondary"><i class="bi bi-bar-chart-line"></i> Por producto</a>{% endif %}
+  <a href="{{ url_for('ventas.lista_devoluciones') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-return-left"></i> Devoluciones</a>
   {% if puede('ventas.vender') %}<a href="{{ url_for('pos.inicio') }}" class="btn btn-success"><i class="bi bi-shop"></i> Punto de venta</a>{% endif %}
 {% endcall %}
 <form class="rv-filtros row g-2 align-items-end" method="get">

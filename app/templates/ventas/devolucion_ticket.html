@@ -1,0 +1,27 @@
+{% extends 'ventas/_impresion_80mm.html' %}
+{% block titulo %}Devolución {{ devolucion.codigo }}{% endblock %}
+{% block cuerpo %}
+{% set venta = devolucion.venta %}
+<div class="c"><span class="grande">{{ empresa.nombre_comercial }}</span>
+  {% if empresa.nit %}<br>NIT {{ empresa.nit }}{% endif %}{% if empresa.nrc %} · NRC {{ empresa.nrc }}{% endif %}</div>
+<hr>
+<div class="c grande">DEVOLUCIÓN</div>
+<div>Número: <strong>{{ devolucion.codigo }}</strong><br>Fecha: {{ devolucion.fecha|fecha_hora }}<br>
+Venta: {{ venta.codigo }} del {{ venta.fecha|fecha_hora }}<br>Cliente: {{ venta.cliente_nombre }}<br>Atendió: {{ devolucion.usuario.nombre }}</div>
+<hr>
+<table>{% for l in devolucion.lineas %}
+  <tr><td colspan="2">{{ l.venta_linea.descripcion }}{% if not l.reingresa %} (dañado){% endif %}</td></tr>
+  <tr><td>&nbsp;{{ l.cantidad|numero(3)|replace('.000', '') }}</td><td class="d">{{ l.total|dinero }}</td></tr>
+{% endfor %}</table>
+<hr>
+<table>
+  {% if devolucion.exento > 0 %}<tr><td>Exento</td><td class="d">{{ devolucion.exento|dinero }}</td></tr>{% endif %}
+  <tr><td>IVA 13 % incluido</td><td class="d">{{ devolucion.iva|dinero }}</td></tr>
+  <tr><td class="grande">REINTEGRO</td><td class="d grande">{{ devolucion.total|dinero }}</td></tr>
+  <tr><td>{{ FORMAS[devolucion.forma_reintegro] }}{% if devolucion.referencia %} {{ devolucion.referencia }}{% endif %}</td><td></td></tr>
+</table>
+<hr>
+<div>Motivo: {{ devolucion.motivo }}</div>
+<br><br><div class="c">______________________<br>Firma de quien recibe</div>
+<div class="c"><small>Comprobante interno. No es un documento tributario.</small></div>
+{% endblock %}

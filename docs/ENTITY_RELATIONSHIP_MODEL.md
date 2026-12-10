@@ -393,6 +393,35 @@ erDiagram
     ubicaciones |o--o{ sucursales : "ubicacion_id"
 ```
 
+### 1.9 Devoluciones de clientes
+
+Lo que un cliente regresa de una venta completada, parcial o total, haya o no caja abierta. El reintegro es
+proporcional a lo cobrado en cada línea. Si es en efectivo y quien la registra tiene turno abierto, sale de esa
+caja (`turno_id`); si no, sale fuera de caja. Lo que reingresa vuelve al inventario con el costo de la venta.
+
+```mermaid
+erDiagram
+    ventas ||--o{ devoluciones : "venta_id"
+    turnos_caja |o--o{ devoluciones : "turno_id"
+    usuarios ||--o{ devoluciones : "usuario_id"
+    devoluciones ||--o{ devolucion_lineas : "devolucion_id"
+    venta_lineas ||--o{ devolucion_lineas : "venta_linea_id"
+
+    devoluciones {
+        int id PK
+        string codigo UK "código de la venta + -D1, -D2…"
+        string forma_reintegro "efectivo | tarjeta | transferencia"
+        decimal total "= gravado + exento, > 0"
+        decimal costo_total "de lo que reingresa"
+    }
+    devolucion_lineas {
+        int id PK
+        decimal cantidad "en presentaciones"
+        decimal total "reintegro proporcional"
+        bool reingresa "falso: dañado"
+    }
+```
+
 <!-- implementado:fin -->
 
 ## 2. Cardinalidades clave (implementado)

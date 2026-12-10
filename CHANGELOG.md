@@ -1,5 +1,23 @@
 # Changelog
 
+## [Sin publicar] — Devoluciones de clientes (rama `ERP_Desarrollo`)
+
+### Agregado
+- **Devoluciones** desde el detalle de la venta, parciales o totales, **haya o no caja abierta**. Las registra el
+  vendedor (rol Cajero) o el administrador: permiso `ventas.devolver`, que la migración `c93c6ba5ecbd` concede a
+  los roles existentes.
+  - El reintegro es proporcional a lo cobrado en cada línea, con sus descuentos. El último saldo de una línea se
+    reintegra exacto.
+  - Formas de reintegro: efectivo, reverso a tarjeta o transferencia. El efectivo sale de la caja de quien la
+    registra si tiene su turno abierto (cuenta en el arqueo); si no, queda como entregado fuera de caja.
+  - Lo que reingresa vuelve a la existencia, a su lote y con el costo de la venta (movimiento `devolucion_venta`).
+    Lo marcado como dañado no reingresa.
+  - Comprobante de 80 mm con espacio para la firma del cliente, y lista Ventas → Devoluciones.
+- El panel, el reporte por producto y el arqueo de caja descuentan las devoluciones.
+
+### Cambiado
+- Una venta con devoluciones ya no se puede anular.
+
 ## [Sin publicar] — H9: producción comercial, versión 1.0.0 (rama `ERP_Desarrollo`)
 
 ### Agregado

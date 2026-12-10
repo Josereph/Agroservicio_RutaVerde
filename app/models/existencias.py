@@ -81,7 +81,7 @@ class MovimientoInventario(IdentidadGlobal, db.Model):
     __tablename__ = 'movimientos_inventario'
 
     ENTRADAS = {'compra': 'Compra', 'anulacion_venta': 'Anulación de venta', 'ajuste_entrada': 'Ajuste (entrada)',
-                'inventario_inicial': 'Inventario inicial'}
+                'inventario_inicial': 'Inventario inicial', 'devolucion_venta': 'Devolución de cliente'}
     SALIDAS = {'venta': 'Venta', 'anulacion_compra': 'Anulación de compra', 'ajuste_salida': 'Ajuste (salida)'}
     TIPOS = {**ENTRADAS, **SALIDAS}
     __table_args__ = (

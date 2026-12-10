@@ -3,6 +3,7 @@
   {% for k, v in FORMAS.items() %}<tr><td>Ventas en {{ v|lower }}</td><td class="text-end">{{ resumen.formas[k]|dinero }}</td></tr>{% endfor %}
   <tr><td>Ingresos de efectivo</td><td class="text-end">{{ resumen.ingresos|dinero }}</td></tr>
   <tr><td>Retiros de efectivo</td><td class="text-end">− {{ resumen.retiros|dinero }}</td></tr>
+  {% if resumen.devoluciones %}<tr><td>Devoluciones en efectivo</td><td class="text-end">− {{ resumen.devoluciones|dinero }}</td></tr>{% endif %}
   <tr class="fw-bold"><td>Efectivo esperado en caja</td><td class="text-end">{{ resumen.efectivo_esperado|dinero }}</td></tr>
   <tr><td class="text-muted">Ventas: {{ resumen.cantidad_ventas }}{% if resumen.anuladas %} · anuladas: {{ resumen.anuladas }}{% endif %}</td><td class="text-end fw-bold">{{ resumen.total_ventas|dinero }}</td></tr>
 </table>

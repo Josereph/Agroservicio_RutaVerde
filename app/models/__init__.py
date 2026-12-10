@@ -13,12 +13,12 @@ from app.models.sincronizacion import ClaveIdempotencia, EventoSalida, Instalaci
 from app.models.sistema import Alerta, Auditoria, Cobro, Gasto
 from app.models.ubicaciones import Departamento, Municipio, Ubicacion
 from app.models.usuarios import Rol, Usuario
-from app.models.ventas import MovimientoCaja, TurnoCaja, Venta, VentaLinea, VentaPago
+from app.models.ventas import Devolucion, DevolucionLinea, MovimientoCaja, TurnoCaja, Venta, VentaLinea, VentaPago
 
 __all__ = [
     'Alerta', 'Archivo', 'Auditoria', 'Bodega', 'CategoriaProducto', 'ClaveIdempotencia', 'Cliente', 'Cobro', 'Compra', 'CompraLinea', 'Conductor', 'Configuracion',
     'Departamento', 'Empresa', 'EventoSalida', 'Existencia', 'Gasto', 'Incidencia', 'Instalacion', 'InventarioItem', 'InventarioMovimiento',
     'LICENCIAS', 'Lote', 'Mantenimiento', 'Marca', 'MovimientoInventario', 'MantenimientoRepuesto', 'Municipio', 'NivelFragilidad', 'Presentacion', 'Producto', 'Proveedor', 'PuntoVenta', 'Rol', 'Servicio',
     'ServicioEvento', 'Sucursal', 'TipoServicio', 'TipoVehiculo', 'Ubicacion', 'UnidadMedida', 'Usuario', 'Vehiculo',
-    'MovimientoCaja', 'TurnoCaja', 'Venta', 'VentaLinea', 'VentaPago',
+    'Devolucion', 'DevolucionLinea', 'MovimientoCaja', 'TurnoCaja', 'Venta', 'VentaLinea', 'VentaPago',
 ]

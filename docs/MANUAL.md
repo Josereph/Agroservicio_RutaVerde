@@ -13,7 +13,7 @@ El menú de la izquierda muestra solo lo que el rol de cada usuario permite.
 
 | Rol | Para quién | Puede |
 |---|---|---|
-| **Cajero** | Quien cobra | Abrir y cerrar **su** turno, vender, programar entregas, consultar productos, existencias y clientes |
+| **Cajero** | Quien vende y cobra | Abrir y cerrar **su** turno, vender, registrar devoluciones, programar entregas, consultar productos, existencias y clientes |
 | **Supervisor** | Encargado de tienda | Todo lo del cajero, más: descuentos, anular ventas y compras, ver costos y ganancias, comprar, ajustar inventario, cerrar turnos ajenos, reportes |
 | **Administrador** | Dueño o responsable del sistema | Todo, más: usuarios y roles, datos de la empresa y cajas, configuración, respaldos y auditoría |
 | **Operador logístico** | Logística propia | Servicios de transporte, entregas, vehículos, conductores, incidencias |
@@ -92,7 +92,7 @@ Puntos a tener en cuenta:
 - Lo que imprime el sistema es un **comprobante interno**. La factura electrónica (DTE) llegará en una
   versión posterior; mientras tanto se emite con el proveedor actual.
 
-## 6. Ventas y anulaciones (supervisor)
+## 6. Ventas, anulaciones y devoluciones
 
 - **Ventas** lista todas las ventas con filtros. En cada una se puede ver el detalle, reimprimir el ticket o
   el comprobante en hoja carta y programar una entrega.
@@ -102,6 +102,18 @@ Puntos a tener en cuenta:
   - la mercadería vuelve a la existencia y el dinero sale del esperado de la caja;
   - si la venta tenía una entrega programada que aún no sale, la entrega se cancela; si ya salió o se
     entregó, la venta no se puede anular.
+- **Devolución** (el cliente regresa mercadería, el mismo día o después). La puede registrar el vendedor o el
+  administrador, **haya o no caja abierta**:
+  1. Abra la venta (Ventas → buscar por número o cliente) → **Registrar devolución**.
+  2. Escriba cuánto devuelve de cada producto. Puede ser una parte, por ejemplo 1 de 3 sacos.
+  3. Marque **Dañado** si el producto no se puede volver a vender: no regresa a la existencia.
+  4. Elija cómo se reintegra el dinero: efectivo, reverso a tarjeta o transferencia. Escriba el motivo.
+  5. Imprima el comprobante y pida la firma del cliente.
+
+  Se reintegra la parte proporcional de lo que se cobró en cada línea, con sus descuentos. Si el efectivo se
+  entrega con su turno abierto, sale de su caja y aparece en el arqueo; si no tiene caja abierta, se registra
+  como entregado fuera de caja. Una venta con devoluciones ya no se puede anular. Todas las devoluciones están
+  en Ventas → **Devoluciones**, y los reportes de ventas ya las descuentan.
 - **Ventas → Por producto** (requiere ver reportes y compras): cuánto se vendió de cada producto, el costo, la
   ganancia y el margen de un período. Se puede descargar a Excel (CSV).
 
@@ -198,7 +210,7 @@ cambios de precio, usuarios, respaldos y otros. Sirve para aclarar diferencias.
 | «No se puede acceder a este sitio» | El servidor está apagado. En la PC servidor, cierre sesión de Windows y vuelva a entrar (arranca solo) o ejecute `instalador\iniciar.ps1`. Si sigue igual, `instalador\diagnostico.ps1` (ver [INSTALACION.md](INSTALACION.md)). |
 | Las otras PC no entran pero la PC servidor sí | La PC servidor cambió de IP o el firewall bloquea el puerto. Fije la IP en el router y vuelva a ejecutar `INSTALAR.bat` aceptando el permiso de administrador. |
 | «Debe abrir un turno» al vender | Caja → Abrir turno. |
-| No deja anular la venta | El turno de esa venta ya se cerró. La corrección se hace con una nueva operación y un ajuste autorizado por el supervisor. |
+| No deja anular la venta | El turno de esa venta ya se cerró, o la venta ya tiene devoluciones. Registre una **devolución** desde la venta. |
 | No deja vender: «existencia insuficiente» | Revise Existencias. Si falta registrar una compra, regístrela. Si el conteo físico es distinto, haga un ajuste por conteo. |
 | El ticket sale cortado o con márgenes | En el diálogo de impresión: márgenes **Ninguno**, papel 80 mm, sin encabezados ni pies de página ([PILOTO.md](PILOTO.md) §4). |
 | Olvidé la contraseña | Pida al administrador que la restablezca en Usuarios y roles. |

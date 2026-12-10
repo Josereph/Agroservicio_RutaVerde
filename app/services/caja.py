@@ -1,15 +1,16 @@
 """Caja: turnos (apertura con fondo, arqueo y cierre) y movimientos de efectivo.
 
 Efectivo esperado en caja = fondo inicial + ventas cobradas en efectivo (no anuladas)
-+ ingresos − retiros. Al cerrar se guarda una fotografía del arqueo; la diferencia
-(contado − esperado) queda registrada y exige una observación si no es cero.
++ ingresos − retiros − devoluciones reintegradas en efectivo desde la caja. Al cerrar se guarda
+una fotografía del arqueo; la diferencia (contado − esperado) queda registrada y exige una
+observación si no es cero.
 """
 from decimal import Decimal
 
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models import MovimientoCaja, PuntoVenta, TurnoCaja, Venta, VentaPago
+from app.models import Devolucion, MovimientoCaja, PuntoVenta, TurnoCaja, Venta, VentaPago
 from app.nucleo.errores import ReglaNegocioError
 from app.services import auditoria
 from app.utils.fechas import ahora
@@ -62,10 +63,13 @@ def resumen(turno: TurnoCaja) -> dict:
                       .filter(Venta.turno_id == turno.id, Venta.estado == 'completada').scalar(), 2)
     ingresos = sum((m.monto for m in turno.movimientos if m.tipo == 'ingreso'), start=CERO)
     retiros = sum((m.monto for m in turno.movimientos if m.tipo == 'retiro'), start=CERO)
-    esperado = turno.fondo_inicial + formas['efectivo'] + ingresos - retiros
+    devoluciones = a_decimal(db.session.query(func.coalesce(func.sum(Devolucion.total), 0))
+                             .filter(Devolucion.turno_id == turno.id, Devolucion.forma_reintegro == 'efectivo')
+                             .scalar(), 2)
+    esperado = turno.fondo_inicial + formas['efectivo'] + ingresos - retiros - devoluciones
     return {'formas': formas, 'total_ventas': total, 'cantidad_ventas': completadas.count(),
             'anuladas': ventas.filter(Venta.estado == 'anulada').count(), 'ingresos': ingresos, 'retiros': retiros,
-            'fondo': turno.fondo_inicial, 'efectivo_esperado': esperado}
+            'devoluciones': devoluciones, 'fondo': turno.fondo_inicial, 'efectivo_esperado': esperado}
 
 
 # ------------------------------------------------------------------ operaciones

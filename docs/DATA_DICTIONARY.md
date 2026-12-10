@@ -1,7 +1,7 @@
 # Diccionario de datos
 
 > **Generado a partir de los modelos SQLAlchemy** (`app/models/`) y de la declaración `TABLAS` de
-> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `346403bce7c8`. Si cambias un modelo,
+> `app/arquitectura.py`. Refleja exactamente la revisión de esquema `c93c6ba5ecbd`. Si cambias un modelo,
 > regenéralo con `python scripts/generar_diccionario_datos.py`; la prueba `test_documentacion_cubre_todas_las_tablas` falla si falta una tabla.
 
 Convenciones: **PK** clave primaria · **FK** clave foránea (`ON DELETE` indicado; sin indicación = `NO ACTION`,
@@ -58,6 +58,8 @@ Los tipos `Decimal(n)` se guardan como entero escalado (`BIGINT` = valor × 10^n
 | [`gastos`](#gastos) | tesoreria | sucursal | sí | sí | 16 |
 | [`movimientos_caja`](#movimientos_caja) | tesoreria | heredada | sí | no | 8 |
 | [`turnos_caja`](#turnos_caja) | tesoreria | sucursal | sí | sí | 17 |
+| [`devolucion_lineas`](#devolucion_lineas) | ventas | heredada | sí | no | 8 |
+| [`devoluciones`](#devoluciones) | ventas | sucursal | sí | no | 15 |
 | [`venta_lineas`](#venta_lineas) | ventas | heredada | sí | no | 13 |
 | [`venta_pagos`](#venta_pagos) | ventas | heredada | sí | no | 6 |
 | [`ventas`](#ventas) | ventas | sucursal | sí | sí | 28 |
@@ -529,10 +531,10 @@ Kardex comercial: solo inserción. Cantidad con signo, en unidad base.
 
 - `ck_movimientos_inventario_cantidad_no_cero`: `cantidad <> 0`
 - `ck_movimientos_inventario_costo_no_negativo`: `costo_unitario >= 0`
-- `ck_movimientos_inventario_entrada_positiva`: `tipo NOT IN ('ajuste_entrada', 'anulacion_venta', 'compra', 'inventario_inicial') OR cantidad > 0`
+- `ck_movimientos_inventario_entrada_positiva`: `tipo NOT IN ('ajuste_entrada', 'anulacion_venta', 'compra', 'devolucion_venta', 'inventario_inicial') OR cantidad > 0`
 - `ck_movimientos_inventario_resultante_no_negativa`: `existencia_resultante >= 0`
 - `ck_movimientos_inventario_salida_negativa`: `tipo NOT IN ('ajuste_salida', 'anulacion_compra', 'venta') OR cantidad < 0`
-- `ck_movimientos_inventario_tipo_valido`: `tipo IN ('ajuste_entrada', 'ajuste_salida', 'anulacion_compra', 'anulacion_venta', 'compra', 'inventario_inicial', 'venta')`
+- `ck_movimientos_inventario_tipo_valido`: `tipo IN ('ajuste_entrada', 'ajuste_salida', 'anulacion_compra', 'anulacion_venta', 'compra', 'devolucion_venta', 'inventario_inicial', 'venta')`
 
 **Índices compuestos**
 
@@ -1240,6 +1242,59 @@ Periodo de trabajo de un cajero en una caja, desde la apertura con fondo hasta e
 - `ck_turnos_caja_contado_no_negativo`: `efectivo_contado IS NULL OR efectivo_contado >= 0`
 - `ck_turnos_caja_estado_valido`: `estado IN ('abierto', 'cerrado')`
 - `ck_turnos_caja_fondo_no_negativo`: `fondo_inicial >= 0`
+
+---
+
+## devolucion_lineas
+
+**Modelo:** `DevolucionLinea` · **Dominio:** ventas · **Alcance:** heredada (cabecera `devoluciones`)  
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `devolucion_id` | INTEGER | NN · I · FK → `devoluciones.id` |  |
+| `venta_linea_id` | INTEGER | NN · I · FK → `venta_lineas.id` |  |
+| `cantidad` | Decimal(3) → BIGINT ×10^3 | NN |  |
+| `total` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `costo_unitario` | Decimal(4) → BIGINT ×10^4 | NN |  |
+| `reingresa` | BOOLEAN | NN | `True` |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_devolucion_lineas_cantidad_positiva`: `cantidad > 0`
+- `ck_devolucion_lineas_importes_no_negativos`: `total >= 0 AND costo_unitario >= 0`
+
+---
+
+## devoluciones
+
+**Modelo:** `Devolucion` · **Dominio:** ventas · **Alcance:** sucursal  
+Mercadería que un cliente regresa de una venta completada; se le reintegra el importe proporcional.
+
+| Columna | Tipo | Restricciones | Predeterminado |
+|---|---|---|---|
+| `id` | INTEGER | PK |  |
+| `venta_id` | INTEGER | NN · I · FK → `ventas.id` |  |
+| `codigo` | STRING(40) | NN · U |  |
+| `fecha` | DATETIME | NN · I | `ahora()` |
+| `turno_id` | INTEGER | I · FK → `turnos_caja.id` |  |
+| `forma_reintegro` | STRING(15) | NN | `'efectivo'` |
+| `referencia` | STRING(60) |  |  |
+| `gravado` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `exento` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `iva` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `total` | Decimal(2) → BIGINT ×10^2 | NN |  |
+| `costo_total` | Decimal(2) → BIGINT ×10^2 | NN | `Decimal('0')` |
+| `motivo` | STRING(255) | NN |  |
+| `usuario_id` | INTEGER | NN · FK → `usuarios.id` |  |
+| `uuid` | STRING(36) | NN · U | `nuevo_uuid()` |
+
+**Restricciones CHECK**
+
+- `ck_devoluciones_forma_reintegro_valido`: `forma_reintegro IN ('efectivo', 'tarjeta', 'transferencia')`
+- `ck_devoluciones_importes_no_negativos`: `gravado >= 0 AND exento >= 0 AND iva >= 0 AND costo_total >= 0`
+- `ck_devoluciones_total_cuadra`: `total = gravado + exento AND total > 0`
 
 ---
 

@@ -6,7 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models import Incidencia, Producto, Servicio, Venta, VentaLinea, VentaPago
+from app.models import Devolucion, DevolucionLinea, Incidencia, Producto, Servicio, Venta, VentaLinea, VentaPago
 from app.utils.tipos import a_decimal
 from app.services import finanzas
 
@@ -57,7 +57,11 @@ def _rango_ventas(desde, hasta):
 
 
 def ventas_resumen(desde, hasta) -> dict:
-    """Totales de ventas completadas del rango: cantidad, total, IVA, costo, ganancia y formas de pago."""
+    """Ventas completadas del rango menos las devoluciones registradas en el rango.
+
+    ``total``, ``iva``, ``costo`` y ``formas`` son netos de devoluciones; el costo solo baja por lo que
+    volvió al inventario (lo dañado sigue siendo costo). ``devoluciones`` es el importe reintegrado.
+    """
     filtro = _rango_ventas(desde, hasta)
     cantidad, total, iva, costo = db.session.query(
         func.count(Venta.id), func.coalesce(func.sum(Venta.total), 0), func.coalesce(func.sum(Venta.iva), 0),
@@ -66,19 +70,28 @@ def ventas_resumen(desde, hasta) -> dict:
     formas = {forma: a_decimal(monto, 2) for forma, monto in
               db.session.query(VentaPago.forma, func.sum(VentaPago.monto)).join(Venta)
               .filter(*filtro).group_by(VentaPago.forma)}
+    rango = [Devolucion.fecha >= desde, Devolucion.fecha < hasta]
+    devuelto, iva_devuelto, costo_devuelto = (a_decimal(v, 2) for v in db.session.query(
+        func.coalesce(func.sum(Devolucion.total), 0), func.coalesce(func.sum(Devolucion.iva), 0),
+        func.coalesce(func.sum(Devolucion.costo_total), 0)).filter(*rango).one())
+    for forma, monto in db.session.query(Devolucion.forma_reintegro, func.sum(Devolucion.total)).filter(*rango) \
+            .group_by(Devolucion.forma_reintegro):
+        formas[forma] = formas.get(forma, Decimal('0.00')) - a_decimal(monto, 2)
+    total, iva, costo = total - devuelto, iva - iva_devuelto, costo - costo_devuelto
     ganancia = total - iva - costo
     neto = total - iva
     return {'cantidad': cantidad, 'total': total, 'iva': iva, 'costo': costo, 'ganancia': ganancia,
             'margen': (ganancia / neto * 100).quantize(Decimal('0.1')) if neto else Decimal('0'),
             'promedio': (total / cantidad).quantize(Decimal('0.01')) if cantidad else Decimal('0.00'),
-            'formas': formas}
+            'formas': formas, 'devoluciones': devuelto}
 
 
 def ventas_por_producto(desde, hasta, limite: int | None = None) -> list[dict]:
     """Por producto: cantidad vendida en unidad base, importe (IVA incl.), costo y ganancia sin IVA.
 
     El importe sin IVA de cada línea gravada se obtiene dividiendo entre 1.13; la suma puede
-    diferir en centavos del IVA por documento (que se redondea una sola vez por venta).
+    diferir en centavos del IVA por documento (que se redondea una sola vez por venta). Las
+    devoluciones del rango se restan (el costo, solo de lo que volvió al inventario).
     """
     filas = (db.session.query(VentaLinea, Producto).join(Venta, VentaLinea.venta_id == Venta.id)
              .join(Producto, VentaLinea.producto_id == Producto.id).filter(*_rango_ventas(desde, hasta)).all())
@@ -92,6 +105,21 @@ def ventas_por_producto(desde, hasta, limite: int | None = None) -> list[dict]:
         fila['neto'] += linea.total / Decimal('1.13') if linea.impuesto == 'gravado' else linea.total
         fila['costo'] += linea.cantidad_base * linea.costo_unitario
         fila['ventas'].add(linea.venta_id)
+    devueltas = (db.session.query(DevolucionLinea, VentaLinea, Producto)
+                 .join(Devolucion, DevolucionLinea.devolucion_id == Devolucion.id)
+                 .join(VentaLinea, DevolucionLinea.venta_linea_id == VentaLinea.id)
+                 .join(Producto, VentaLinea.producto_id == Producto.id)
+                 .filter(Devolucion.fecha >= desde, Devolucion.fecha < hasta).all())
+    for devuelta, linea, producto in devueltas:
+        fila = acumulado.setdefault(producto.id, {
+            'producto': producto, 'cantidad_base': Decimal('0'), 'total': Decimal('0'), 'neto': Decimal('0'),
+            'costo': Decimal('0'), 'ventas': set()})
+        base = devuelta.cantidad * linea.factor
+        fila['cantidad_base'] -= base
+        fila['total'] -= devuelta.total
+        fila['neto'] -= devuelta.total / Decimal('1.13') if linea.impuesto == 'gravado' else devuelta.total
+        if devuelta.reingresa:
+            fila['costo'] -= base * devuelta.costo_unitario
     resultado = []
     for fila in acumulado.values():
         neto = fila['neto'].quantize(Decimal('0.01'), ROUND_HALF_UP)

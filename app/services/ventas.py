@@ -158,6 +158,8 @@ def anular(venta: Venta, motivo: str, usuario) -> Venta:
         raise ReglaNegocioError('La venta ya está anulada.')
     if not venta.turno.abierto:
         raise ReglaNegocioError('El turno de esta venta ya se cerró: la mercadería se recibe como devolución.')
+    if venta.devoluciones:
+        raise ReglaNegocioError('La venta tiene devoluciones: ya no se puede anular. Registra otra devolución.')
     motivo = (motivo or '').strip()
     if not motivo:
         raise ReglaNegocioError('Indica el motivo de la anulación.')

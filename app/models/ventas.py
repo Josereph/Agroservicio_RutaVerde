@@ -7,6 +7,7 @@ Reglas (docs/DATA_INTEGRITY.md §7):
 - Correlativo por caja (``puntos_venta.ultimo_numero``), reservado en la transacción.
 - Una caja y un cajero tienen como máximo **un** turno abierto (índices únicos parciales).
 - Una venta no se edita: se **anula** con motivo mientras su turno siga abierto.
+- Después, lo que el cliente regresa se registra como **devolución** (parcial o total), haya o no caja abierta.
 """
 from decimal import Decimal
 
@@ -132,6 +133,11 @@ class Venta(IdentidadGlobal, Versionado, MarcasTiempo, db.Model):
     anulada_por = db.relationship('Usuario', foreign_keys=[anulada_por_id])
     lineas = db.relationship('VentaLinea', back_populates='venta', order_by='VentaLinea.id')
     pagos = db.relationship('VentaPago', back_populates='venta', order_by='VentaPago.id')
+    devoluciones = db.relationship('Devolucion', back_populates='venta', order_by='Devolucion.id')
+
+    @property
+    def total_devuelto(self) -> Decimal:
+        return sum((d.total for d in self.devoluciones), start=CERO)
 
     @property
     def subtotal_sin_iva(self) -> Decimal:
@@ -170,10 +176,19 @@ class VentaLinea(IdentidadGlobal, db.Model):
     venta = db.relationship('Venta', back_populates='lineas')
     producto = db.relationship('Producto')
     presentacion = db.relationship('Presentacion')
+    devoluciones = db.relationship('DevolucionLinea', back_populates='venta_linea')
 
     @property
     def cantidad_base(self) -> Decimal:
         return self.cantidad * self.factor
+
+    @property
+    def cantidad_devuelta(self) -> Decimal:
+        return sum((d.cantidad for d in self.devoluciones), start=Decimal('0'))
+
+    @property
+    def total_devuelto(self) -> Decimal:
+        return sum((d.total for d in self.devoluciones), start=CERO)
 
 
 class VentaPago(IdentidadGlobal, db.Model):
@@ -192,3 +207,63 @@ class VentaPago(IdentidadGlobal, db.Model):
     referencia = db.Column(db.String(60))                           # voucher o número de transferencia
 
     venta = db.relationship('Venta', back_populates='pagos')
+
+
+class Devolucion(IdentidadGlobal, db.Model):
+    """Mercadería que un cliente regresa de una venta completada; se le reintegra el importe proporcional.
+
+    Se puede registrar haya o no un turno abierto: el reintegro en efectivo sale de la caja solo si quien
+    la registra tiene su turno abierto (``turno_id``); si no, el efectivo sale fuera de caja.
+    """
+    __tablename__ = 'devoluciones'
+
+    FORMAS = {'efectivo': 'Efectivo', 'tarjeta': 'Reverso a tarjeta', 'transferencia': 'Transferencia'}
+    __table_args__ = (
+        valores_permitidos('forma_reintegro', FORMAS),
+        db.CheckConstraint('gravado >= 0 AND exento >= 0 AND iva >= 0 AND costo_total >= 0',
+                           name='importes_no_negativos'),
+        db.CheckConstraint('total = gravado + exento AND total > 0', name='total_cuadra'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    venta_id = db.Column(db.Integer, db.ForeignKey('ventas.id'), nullable=False, index=True)
+    codigo = db.Column(db.String(40), nullable=False, unique=True)         # código de la venta + -D1, -D2…
+    fecha = db.Column(db.DateTime, nullable=False, default=ahora, index=True)
+    turno_id = db.Column(db.Integer, db.ForeignKey('turnos_caja.id'), index=True)
+    forma_reintegro = db.Column(db.String(15), nullable=False, default='efectivo')
+    referencia = db.Column(db.String(60))
+    gravado = db.Column(Dinero(), nullable=False, default=CERO)
+    exento = db.Column(Dinero(), nullable=False, default=CERO)
+    iva = db.Column(Dinero(), nullable=False, default=CERO)
+    total = db.Column(Dinero(), nullable=False)                          # reintegrado al cliente, IVA incluido
+    costo_total = db.Column(Dinero(), nullable=False, default=CERO)      # costo de lo que vuelve al inventario
+    motivo = db.Column(db.String(255), nullable=False)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'), nullable=False)
+
+    venta = db.relationship('Venta', back_populates='devoluciones')
+    turno = db.relationship('TurnoCaja')
+    usuario = db.relationship('Usuario')
+    lineas = db.relationship('DevolucionLinea', back_populates='devolucion', order_by='DevolucionLinea.id')
+
+
+class DevolucionLinea(IdentidadGlobal, db.Model):
+    __tablename__ = 'devolucion_lineas'
+    __table_args__ = (
+        db.CheckConstraint('cantidad > 0', name='cantidad_positiva'),
+        db.CheckConstraint('total >= 0 AND costo_unitario >= 0', name='importes_no_negativos'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    devolucion_id = db.Column(db.Integer, db.ForeignKey('devoluciones.id'), nullable=False, index=True)
+    venta_linea_id = db.Column(db.Integer, db.ForeignKey('venta_lineas.id'), nullable=False, index=True)
+    cantidad = db.Column(Cantidad(), nullable=False)                    # en presentaciones, como se vendió
+    total = db.Column(Dinero(), nullable=False)                         # reintegro de la línea, IVA incluido
+    costo_unitario = db.Column(PrecioUnitario(), nullable=False)        # por unidad base, el de la venta
+    reingresa = db.Column(db.Boolean, nullable=False, default=True)     # False: dañado, no vuelve a la venta
+
+    devolucion = db.relationship('Devolucion', back_populates='lineas')
+    venta_linea = db.relationship('VentaLinea', back_populates='devoluciones')
+
+    @property
+    def cantidad_base(self) -> Decimal:
+        return self.cantidad * self.venta_linea.factor

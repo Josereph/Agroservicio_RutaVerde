@@ -10,6 +10,7 @@
   {% for k, v in FORMAS.items() %}<tr><td>{{ v }}</td><td class="d">{{ resumen.formas[k]|dinero }}</td></tr>{% endfor %}
   <tr><td>Ingresos</td><td class="d">{{ resumen.ingresos|dinero }}</td></tr>
   <tr><td>Retiros</td><td class="d">-{{ resumen.retiros|dinero }}</td></tr>
+  {% if resumen.devoluciones %}<tr><td>Devoluciones</td><td class="d">-{{ resumen.devoluciones|dinero }}</td></tr>{% endif %}
   <tr><td><strong>Efectivo esperado</strong></td><td class="d"><strong>{{ resumen.efectivo_esperado|dinero }}</strong></td></tr>
   {% if not turno.abierto %}<tr><td>Efectivo contado</td><td class="d">{{ turno.efectivo_contado|dinero }}</td></tr>
   <tr><td><strong>Diferencia</strong></td><td class="d"><strong>{{ turno.diferencia|dinero }}</strong></td></tr>{% endif %}

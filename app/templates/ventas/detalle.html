@@ -7,6 +7,8 @@
   <a href="{{ url_for('ventas.ticket', id=venta.id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer"></i> Ticket</a>
   <a href="{{ url_for('ventas.comprobante', id=venta.id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-text"></i> Hoja carta</a>
 {% endcall %}
+{% if recien %}<div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2">Devolución registrada.
+  <a href="{{ url_for('ventas.ticket_devolucion', id=recien, imprimir=1) }}" target="_blank" class="btn btn-sm btn-success"><i class="bi bi-printer"></i> Imprimir comprobante</a></div>{% endif %}
 {% if venta.estado == 'anulada' %}<div class="alert alert-secondary">Anulada el {{ venta.anulada_en|fecha_hora }} por {{ venta.anulada_por.nombre }}: {{ venta.motivo_anulacion }}</div>{% endif %}
 <p><strong>Cliente:</strong> {{ venta.cliente_nombre }}{% if venta.cliente_documento %} · {{ venta.cliente_documento }}{% endif %}</p>
 <div class="card mb-3"><div class="table-responsive"><table class="table mb-0">
@@ -32,13 +34,24 @@
 {% elif venta.estado == 'completada' and puede('entregas.programar') %}
 <p><a href="{{ url_for('ventas.entrega', id=venta.id) }}" class="btn btn-outline-primary"><i class="bi bi-truck"></i> Programar entrega a domicilio</a></p>
 {% endif %}
-{% if venta.estado == 'completada' and puede('ventas.anular') %}
+{% if venta.devoluciones %}
+<div class="card mb-3 border-warning"><div class="card-header">Devoluciones · reintegrado {{ venta.total_devuelto|dinero }}</div>
+  <ul class="list-group list-group-flush">{% for d in venta.devoluciones %}
+    <li class="list-group-item d-flex justify-content-between flex-wrap gap-2"><span><a href="{{ url_for('ventas.ticket_devolucion', id=d.id) }}" target="_blank">{{ d.codigo }}</a>
+      · {{ d.fecha|fecha_hora }} · {{ d.usuario.nombre }}<span class="small text-muted"> · {{ d.motivo }}</span>
+      <div class="small text-muted">{% for l in d.lineas %}{{ l.cantidad|numero(3) }} × {{ l.venta_linea.descripcion }}{% if not l.reingresa %} (dañado){% endif %}{{ '; ' if not loop.last }}{% endfor %}</div></span>
+      <strong>{{ d.total|dinero }}</strong></li>{% endfor %}</ul></div>
+{% endif %}
+{% if venta.estado == 'completada' and puede('ventas.devolver') and venta.total_devuelto < venta.total %}
+<p><a href="{{ url_for('ventas.devolver', id=venta.id) }}" class="btn btn-outline-warning"><i class="bi bi-arrow-return-left"></i> Registrar devolución</a></p>
+{% endif %}
+{% if venta.estado == 'completada' and puede('ventas.anular') and not venta.devoluciones %}
   {% if venta.turno.abierto %}
   <form method="post" action="{{ url_for('ventas.anular', id=venta.id) }}" class="card" data-confirmar="¿Anular la venta {{ venta.codigo }}? La mercadería regresará al inventario y el efectivo saldrá de la caja."><div class="card-body row g-2 align-items-end">
     {{ csrf() }}
     <div class="col-md-9"><label class="form-label" for="motivo">Motivo de la anulación</label><input id="motivo" name="motivo" class="form-control" maxlength="200" required></div>
     <div class="col-md-3 d-grid"><button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Anular venta</button></div>
   </div></form>
-  {% else %}<p class="small text-muted">El turno de esta venta ya se cerró; ya no se puede anular.</p>{% endif %}
+  {% else %}<p class="small text-muted">El turno de esta venta ya se cerró: ya no se anula; lo que el cliente regrese se registra como devolución.</p>{% endif %}
 {% endif %}
 {% endblock %}

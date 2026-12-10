@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import encabezado, paginacion, vacio %}
+{% block title %}Devoluciones{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item"><a href="{{ url_for('ventas.listado') }}">Ventas</a></li><li class="breadcrumb-item active">Devoluciones</li>{% endblock %}
+{% block content %}
+{{ encabezado('Devoluciones', 'Mercadería devuelta por clientes y dinero reintegrado', 'arrow-return-left') }}
+<form class="rv-filtros row g-2 align-items-end" method="get">
+  <div class="col-md-3"><label class="form-label small" for="f-d">Desde</label><input id="f-d" type="date" name="desde" value="{{ desde.isoformat() }}" class="form-control"></div>
+  <div class="col-md-3"><label class="form-label small" for="f-h">Hasta</label><input id="f-h" type="date" name="hasta" value="{{ hasta.isoformat() }}" class="form-control"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Filtrar</button></div>
+  <div class="col-md-4 text-md-end">Total reintegrado: <strong>{{ total|dinero }}</strong></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Devolución</th><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Reintegro</th><th class="text-end">Importe</th><th>Registró</th></tr></thead>
+  <tbody>{% for d in pag.items %}
+    <tr><td><a href="{{ url_for('ventas.ticket_devolucion', id=d.id) }}" target="_blank">{{ d.codigo }}</a></td><td>{{ d.fecha|fecha_hora }}</td>
+      <td><a href="{{ url_for('ventas.detalle', id=d.venta_id) }}">{{ d.venta.codigo }}</a></td><td>{{ d.venta.cliente_nombre }}</td>
+      <td>{{ FORMAS[d.forma_reintegro] }}{% if d.forma_reintegro == 'efectivo' and not d.turno_id %} <span class="badge text-bg-light">fuera de caja</span>{% endif %}</td>
+      <td class="text-end">{{ d.total|dinero }}</td><td>{{ d.usuario.nombre }}<div class="small text-muted">{{ d.motivo }}</div></td></tr>
+  {% else %}{{ vacio(columnas=7) }}{% endfor %}</tbody></table></div></div>
+{{ paginacion(pag, 'ventas.lista_devoluciones') }}
+{% endblock %}
